@@ -124,3 +124,5 @@ body:is([data-n="2"],[data-n="3"],[data-n="4"]) .time{width:128px}
 #fps:empty{display:none}
 @media(max-width:860px),(max-height:560px){#p2:not([hidden]){display:flex;flex-direction:column;align-items:stretch}#p2>*{flex:none}#p2 .ajuste2{order:1}#p2 #vagas{order:2}}
 .temToque .hud .usa{display:none}#toque [data-b=usa]{bottom:auto;top:62%}@media(max-width:560px){#toque [data-b=usa]{top:60%}body.temToque #mapinha{left:12px!important;right:auto!important;top:calc(196px + var(--st))!important;bottom:auto!important}}
+/* volta ao portal Tito Games (só no primeiro passo do menu) e versão contada pelo GitHub */
+#menu footer:not(:has(#jogar[hidden])) :is(#maisJogos,versao-tito),versao-tito:empty{display:none}#menu footer:has(#jogar[hidden]){flex-wrap:wrap}#menu footer versao-tito{align-self:center}@media(max-width:560px){#menu footer versao-tito{font-size:14px;padding:3px 10px}}#fimBts{flex-wrap:wrap;justify-content:center}
