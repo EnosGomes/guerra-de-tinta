@@ -26,6 +26,8 @@ Depois abra `http://localhost:8000`.
 | `js/boneco.js` | Personagens e seus preços |
 | `js/mapas/` | Os mapas. A explicação do formato está em `rua-27.js` |
 | `js/controles.js` | Teclas, controle e toque |
+| `js/pads.js` | Achar os controles de videogame e ensinar os botões |
+| `js/modos.js` | Nomes e frases das guerras de tinta, água e neve |
 | `js/jogo.js` | Tela, câmera, menus, loja, cores e nomes das equipes |
 
 As moedas e compras ficam salvas no navegador de cada pessoa.

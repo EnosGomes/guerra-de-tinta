@@ -124,5 +124,21 @@ body:is([data-n="2"],[data-n="3"],[data-n="4"]) .time{width:128px}
 #fps:empty{display:none}
 @media(max-width:860px),(max-height:560px){#p2:not([hidden]){display:flex;flex-direction:column;align-items:stretch}#p2>*{flex:none}#p2 .ajuste2{order:1}#p2 #vagas{order:2}}
 .temToque .hud .usa{display:none}#toque [data-b=usa]{bottom:auto;top:62%}@media(max-width:560px){#toque [data-b=usa]{top:60%}body.temToque #mapinha{left:12px!important;right:auto!important;top:calc(196px + var(--st))!important;bottom:auto!important}}
-/* volta ao portal Tito Games (só no primeiro passo do menu) e versão contada pelo GitHub */
-#menu footer:not(:has(#jogar[hidden])) :is(#maisJogos,versao-tito),versao-tito:empty{display:none}#menu footer:has(#jogar[hidden]){flex-wrap:wrap}#menu footer versao-tito{align-self:center}@media(max-width:560px){#menu footer versao-tito{font-size:14px;padding:3px 10px}}#fimBts{flex-wrap:wrap;justify-content:center}
+
+/* brincadeiras */
+#modos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#modos button{display:flex;align-items:center;gap:12px;text-align:left;background:var(--cal);border-radius:18px;padding:12px 16px;min-height:96px}#modos svg{width:62px;height:62px;flex:none}#modos b{display:block;font:900 26px/1 var(--t)}#modos small{display:block;font:600 14.500px/1.25 Nunito,system-ui,sans-serif;margin-top:5px}#modos button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 0 0 4px #fff}
+#menu #quantos button{min-height:158px;padding:12px 10px}#quantos b{font-size:72px}
+/* aparelho e controles vistos */
+.aparelho{flex:1;min-width:0;font:800 16px/1.2 Nunito,system-ui,sans-serif;background:rgba(255,255,255,.92);color:var(--ink);border:0;border-radius:9px;padding:7px 8px;margin:0 8px}.vaga>.alto{display:flex;align-items:center}
+.vistos{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}#padsVistos{display:flex;gap:8px;flex-wrap:wrap}#padsVistos p{margin:0;color:#fff;background:rgba(35,22,50,.8);border-radius:10px;padding:8px 14px;font-weight:600;font-size:15px}.vistos button{background:var(--cal);font-size:17px;min-height:40px;padding:4px 14px}
+.padV{display:flex;align-items:center;gap:9px;background:var(--cal);border-radius:12px;padding:8px 14px;flex-wrap:wrap}.padV i{width:14px;height:14px;border-radius:50%;background:#b9afa0;flex:none}.padV.aceso i{background:#22b457;box-shadow:0 0 0 4px rgba(34,180,87,.3)}.padV b{font:400 19px/1 var(--t)}.padV small{font-weight:700;min-width:62px}#padsMenu{display:grid;gap:8px}#padsMenu p{margin:0}#padsMenu .padV{background:#f6eedd}#padsMenu .padV b{flex:1}#padsMenu .padV button{background:var(--ink);color:#fff;font-size:17px;min-height:40px;padding:4px 14px}
+#ensino{background:#f6eedd;border-radius:14px;padding:16px;display:grid;gap:12px;text-align:center}#ensino p{margin:0;font-weight:700}#ensTxt{font:900 34px/1.05 var(--t)}#ensino .pe button{background:#e4d9c4}#menuCtrl details{font-size:15px}#menuCtrl summary{cursor:pointer;font-weight:800;padding:8px 0}#menuCtrl ol{margin:4px 0 0;padding-left:22px;display:grid;gap:4px}
+#p2 .vistos{order:3}#toque [data-b=mega]{left:auto;right:calc(236px + var(--sr));top:auto;bottom:calc(158px + var(--sb));width:74px;height:74px;font-size:18px;background:#e8f3ff}
+[data-modo=neve] .aviso,[data-modo=neve] .volta{text-shadow:0 2px 0 var(--ink),0 0 10px var(--ink),0 0 18px var(--ink)}
+@media(max-width:860px){#modos{gap:8px}#modos button{flex-direction:column;text-align:center;gap:6px;padding:10px 6px;min-height:0}#modos svg{width:44px;height:44px}#modos b{font-size:20px}#modos small{display:none}}
+@media(max-height:800px) and (min-width:861px){#modos button{min-height:84px;padding:8px 14px}#modos svg{width:52px;height:52px}}
+@media(max-height:520px){#modos button{flex-direction:row;min-height:52px}#modos svg{width:34px;height:34px}#modos small{display:none}#menu #quantos button{min-height:112px}#menu #quantos b{font-size:46px}}
+
+.vaga>.alto>span{flex:none}.aparelho{font-size:15px;padding:7px 4px;margin:0 6px}.itens span b{white-space:nowrap}.itens:has(.mega){gap:4px}.itens:has(.mega) span{padding-left:6px;padding-right:7px;font-size:15px}[data-modo=neve] .barras{min-width:236px}
+.vistos button{white-space:nowrap}#padsVistos .padV{padding:6px 12px}
+@media(max-width:560px){#toque [data-b=mega]{right:calc(16px + var(--sr));bottom:calc(292px + var(--sb))}}@media(max-height:520px){#notaModo{display:none}}@media(max-height:800px) and (min-width:861px){#menu #dicaVagas{display:none}}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Guerra de Tinta</title>
-<meta name="claude:search" content="Guerra de Tinta, disputa de rua em 3D, 4 contra 4, em terceira pessoa. Crianças de bairro brasileiro pintam o chão com esguicho, canhão, borrifador, metralhadora, sniper, pistola com escudo, rodo, estilingue e balde, mergulham na própria tinta, jogam bombas de 3 segundos e granadas que congelam, e enchem o garrafão em tonéis pelo mapa. Vence a equipe que cobrir mais chão. Tela dividida para 1 a 4 pessoas, com bots, controle, teclado ou toque. Jogo de tiro de tinta, paintball, território, multijogador local.">
+<meta name="claude:search" content="Guerra de Tinta, disputa de rua em 3D, 4 contra 4, em terceira pessoa, com três brincadeiras: tinta (pintar mais chão), água (encharcar o outro time) e neve (bolas de neve e uma bola gigante que engole gente). Crianças de um bairro brasileiro correm por ruas e telhados, planam com asas, abrem portas, juntam moedas e compram roupas. De 1 a 4 pessoas na mesma tela, com teclado, controle ou toque, e bots. Parecido com jogos de tiro de tinta.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="css/lambanca.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
@@ -24,18 +24,18 @@
 <b id="grito" role="status" hidden></b>
 <button id="btPausa" type="button" aria-label="Pausar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M17 5v14"/></svg></button>
 <button id="btCam" type="button" aria-label="Câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
-<div id="toque" hidden><div class="vara"><i></i></div><button data-b="tiro" type="button">Tinta</button><button data-b="desl" type="button">Mergulha</button><button data-b="pulo" type="button">Pula</button><button data-b="bomba" type="button">Bomba</button><button data-b="gel" type="button">Gelinho</button><button data-b="agacha" type="button">Abaixa</button><button data-b="zoom" type="button">Zoom</button><button data-b="tab" type="button">Ranking</button><button data-b="usa" type="button" hidden>Abrir</button></div>
+<div id="toque" hidden><div class="vara"><i></i></div><button data-b="tiro" type="button">Tinta</button><button data-b="desl" type="button">Mergulha</button><button data-b="pulo" type="button">Pula</button><button data-b="bomba" type="button">Bomba</button><button data-b="gel" type="button">Gelinho</button><button data-b="agacha" type="button">Abaixa</button><button data-b="zoom" type="button">Zoom</button><button data-b="tab" type="button">Ranking</button><button data-b="usa" type="button" hidden>Abrir</button><button data-b="mega" type="button" hidden>Bolona</button></div>
 
 <main id="menu" hidden><form id="opcoes" data-passo="1">
   <header><h1>Guerra de Tinta</h1><ol id="trilha"><li>Jogadores</li><li>Conexão</li><li>Partida</li></ol><span class="saldo" title="Suas moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M12 5.500c2.600 3.600 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.400 4.200-8z" fill="#c27a00"/></svg><b>0</b></span></header>
-  <section id="p1"><h2>Quantas pessoas vão jogar?</h2><div id="quantos"></div><p class="nota">São 4 contra 4. Bots completam as equipes.</p></section>
-  <section id="p2" hidden><div class="topo"><h2>Como cada pessoa vai se conectar?</h2><div id="times" role="group" aria-label="Nomes das equipes"></div></div><div id="vagas"></div><div class="ajuste2"><fieldset><legend>Recuperar vida</legend><div class="seg" id="sVida"></div></fieldset><p id="dicaVagas" class="nota"></p></div></section>
+  <section id="p1"><h2>Escolha a brincadeira</h2><div id="modos" role="group" aria-label="Brincadeira"></div><h2>Quantas pessoas vão jogar?</h2><div id="quantos"></div><p class="nota" id="notaModo"></p></section>
+  <section id="p2" hidden><div class="topo"><h2>Como cada pessoa vai se conectar?</h2><div id="times" role="group" aria-label="Nomes das equipes"></div></div><div id="vagas"></div><div class="ajuste2"><fieldset><legend>Recuperar vida</legend><div class="seg" id="sVida"></div></fieldset><div class="vistos"><div id="padsVistos" aria-live="polite"></div><button id="ajudaPad" type="button">Meu controle não aparece</button></div><p id="dicaVagas" class="nota"></p></div></section>
   <section id="p3" hidden><h2>Detalhes da partida</h2><div id="ajustes">
     <fieldset class="larga"><legend>Mapa</legend><div class="seg" id="sMapa"></div></fieldset>
     <fieldset><legend>Tempo</legend><div class="seg" id="sTempo"></div></fieldset>
     <fieldset><legend>Dificuldade dos bots</legend><div class="seg" id="sNivel"></div></fieldset>
-    <fieldset class="larga"><legend>Tintas</legend><div class="seg" id="sCor"></div></fieldset></div></section>
-  <footer><button id="voltarPasso" type="button" hidden>Voltar</button><button id="jogar" class="forte" type="submit" hidden>Continuar</button><button id="btLoja" type="button">Loja</button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button><button id="maisJogos" type="button" onclick="location.href='https://enosgomes.github.io/tito-games/'">Mais jogos</button><versao-tito class="nota" jogo="guerra-de-tinta"></versao-tito></footer>
+    <fieldset class="larga"><legend>Cores das equipes</legend><div class="seg" id="sCor"></div></fieldset></div></section>
+  <footer><button id="voltarPasso" type="button" hidden>Voltar</button><button id="jogar" class="forte" type="submit" hidden>Continuar</button><button id="btLoja" type="button">Loja</button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button></footer>
 </form></main>
 
 <section id="loja" hidden aria-labelledby="tl"><div id="lojaPainel">
@@ -45,7 +45,7 @@
   <div id="itens"></div>
   <div class="lojaPe"><div><b id="lojaNome"></b><p id="lojaTxt"></p></div><button id="lojaAcao" class="forte" type="button"></button></div></div></section>
 <section id="como" class="cartaz" hidden aria-labelledby="tc"><h2 id="tc">Como se joga</h2>
-  <ul><li><b>Pinte o chão.</b> Parede, carro e telhado também sujam, mas só o chão vale ponto.</li><li><b>Segure o tiro por 2 segundos</b> e ele vira um jato contínuo.</li><li><b>A tinta acaba.</b> Também dá para encher em um tonel, embaixo da gota azul, ou na sua base.</li><li><b>Bomba:</b> quica e estoura depois de 3 segundos.</li><li><b>Gelinho</b> congela os outros por 1 segundo.</li><li><b>Mergulhe na sua tinta:</b> você corre mais, enche o garrafão e ninguém acerta. Se pintarem por cima, você sai.</li><li><b>A vida zerou?</b> Você volta da base em 4 segundos.</li><li><b>Colega machucado?</b> Atire nele para curar um pouco.</li><li><b>Pula-pula</b> joga você no telhado. </li><li><b>Asas:</b> pule de um lugar alto e segure o pulo, ou aperte de novo no ar, para planar. Elas têm energia, que recarrega no chão.</li><li><b>Portas e janelas</b> abrem e fecham com E. Fechadas, seguram a tinta.</li><li><b>Corações no mapa:</b> se ligar essa opção, a vida não volta sozinha. Pegue os da sua cor.</li><li><b>Moedas:</b> derrube, ajude, pinte e vença para comprar na loja.</li></ul>
+  <ul><li><b>Guerra de Tinta:</b> ganha quem pintar mais chão.</li><li><b>Guerra de Água:</b> ninguém pinta nada. Cada banho vale 1 ponto, e no chão molhado dá para escorregar de barriga.</li><li><b>Guerra de Neve:</b> cada derrubada vale 1 ponto. Junte neve com Shift, ou continue atirando que a criança junta sozinha.</li><li><b>Bolona de neve:</b> segure X e corra. Ela cresce, engole quem encostar e só para em parede, carro ou outra coisa grande. Quando arrebenta, machuca quem está dentro.</li><li><b>Pinte o chão.</b> Parede, carro e telhado também sujam, mas só o chão vale ponto.</li><li><b>Segure o tiro por 2 segundos</b> e ele vira um jato contínuo.</li><li><b>A tinta acaba.</b> Também dá para encher em um tonel, embaixo da gota azul, ou na sua base.</li><li><b>Bomba:</b> quica e estoura depois de 3 segundos.</li><li><b>Gelinho</b> congela os outros por 1 segundo.</li><li><b>Mergulhe na sua tinta:</b> você corre mais, enche o garrafão e ninguém acerta. Se pintarem por cima, você sai.</li><li><b>A vida zerou?</b> Você volta da base em 4 segundos.</li><li><b>Colega machucado?</b> Atire nele para curar um pouco.</li><li><b>Pula-pula</b> joga você no telhado. </li><li><b>Asas:</b> pule de um lugar alto e segure o pulo, ou aperte de novo no ar, para planar. Elas têm energia, que recarrega no chão.</li><li><b>Portas e janelas</b> abrem e fecham com E. Fechadas, seguram a tinta.</li><li><b>Corações no mapa:</b> se ligar essa opção, a vida não volta sozinha. Pegue os da sua cor.</li><li><b>Moedas:</b> derrube, ajude, pinte e vença para comprar na loja.</li></ul>
   <div class="scroll"><table><thead><tr><th></th><th>Teclado e mouse</th><th>Teclado, setas</th><th>Controle</th></tr></thead><tbody id="tabela"></tbody></table></div>
   <button class="forte fecha" type="button">Entendi</button></section>
 <section id="opc" class="cartaz" hidden aria-labelledby="to"><h2 id="to">Opções</h2>
@@ -53,7 +53,7 @@
   <label class="chk" for="inv"><input id="inv" type="checkbox"><span>Inverter câmera para cima e para baixo</span></label>
   <label class="chk" for="ajuda"><input id="ajuda" type="checkbox"><span>Ajuda de mira no controle e no toque</span></label>
   <fieldset><legend>Tela dividida em dois</legend><div class="seg" id="sDiv"></div></fieldset>
-  <div class="pe"><button id="oSom" type="button">Som</button><button id="oGraf" type="button">Gráficos</button></div>
+  <div class="pe"><button id="oCtrl" type="button">Controles</button><button id="oSom" type="button">Som</button><button id="oGraf" type="button">Gráficos</button></div>
   <button class="forte fecha" type="button">Pronto</button></section>
 <section id="menuSom" class="cartaz" hidden aria-labelledby="ts"><h2 id="ts">Som</h2>
   <div class="canal"><label class="chk" for="fxLiga"><input id="fxLiga" type="checkbox"><span>Efeitos</span></label><output id="oFx" for="volFx"></output><input id="volFx" type="range" min="0" max="1.5" step="0.05" aria-label="Volume dos efeitos"></div>
@@ -70,7 +70,7 @@
   <label class="chk" for="gAuto"><input id="gAuto" type="checkbox"><span>Baixar a nitidez sozinho se travar</span></label>
   <label class="chk" for="gFps"><input id="gFps" type="checkbox"><span>Mostrar quadros por segundo</span></label>
   <button class="forte fecha" type="button">Pronto</button></section>
-<section id="menuCtrl" class="cartaz" hidden aria-labelledby="tk"><h2 id="tk">Controles</h2><div id="ctrls"></div><p id="semPad">Nenhum controle de videogame encontrado. Conecte e aperte qualquer botão nele.</p>
+<section id="menuCtrl" class="cartaz" hidden aria-labelledby="tk"><h2 id="tk">Controles</h2><div id="ctrls"></div><div id="padsMenu"></div><div id="ensino" hidden><p>Aperte no controle: <span id="ensN"></span></p><b id="ensTxt" aria-live="polite"></b><div class="pe"><button id="ensPula" type="button">Pular este</button><button id="ensFim" type="button">Cancelar</button></div></div><details><summary>Se o controle não aparecer</summary><ol><li>Clique nesta tela e aperte um botão do controle. O navegador só mostra o controle depois disso.</li><li>Feche outros programas que usem o controle, como a Steam.</li><li>No cabo ou no Bluetooth, desligue e ligue o controle de novo.</li><li>Use o Chrome ou o Edge. Se o jogo estiver dentro de outra página, abra em uma aba só dele.</li><li>Se aparecer com os botões trocados, use “Ensinar botões”.</li></ol></details>
   <button class="forte fecha" type="button">Pronto</button></section>
 <section id="pausa" class="cartaz" hidden aria-labelledby="tp"><h2 id="tp">Pausado</h2><p id="porque"></p><button id="voltar" class="forte" type="button">Continuar</button><button id="pCtrl" type="button">Controles</button><button id="pSom" type="button">Som</button><button id="pGraf" type="button">Gráficos</button><button id="pCam" type="button">Câmera</button><button id="pOpc" type="button">Opções</button><button id="pComo" type="button">Como se joga</button><button id="sair" type="button">Sair para o menu</button></section>
 <section id="camera" hidden aria-labelledby="tcam"><h2 id="tcam">Câmera</h2><div class="seg" id="camQuem" hidden></div>
@@ -79,14 +79,13 @@
   <label class="reg" for="camEixo"><span>Eixo (giro)</span><output id="oEixo" for="camEixo"></output><input id="camEixo" type="range" min="-60" max="60" step="1"></label>
   <label class="reg" for="camAng"><span>Inclinação</span><output id="oAng" for="camAng"></output><input id="camAng" type="range" min="-10" max="80" step="1"></label>
   <div class="pe"><button id="camPadrao" type="button">Voltar ao padrão</button><button id="camPronto" class="forte fecha" type="button">Pronto</button></div></section>
-<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos" hidden></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="mudar" type="button">Voltar ao menu</button><button type="button" onclick="location.href='https://enosgomes.github.io/tito-games/'">Mais jogos no Tito Games</button></div></section>
-<script async src="https://enosgomes.github.io/tito-games/js/versao.js"></script>
+<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos" hidden></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="mudar" type="button">Voltar ao menu</button></div></section>
 <noscript><p>Ative o JavaScript do navegador para jogar.</p></noscript>
 <script type="module">
 /* cada etapa que termina enche mais um pouco a mochila */
 try {
-  let n = 26; carga(6); await import('three'); carga(24);
-  await Promise.all(['pecas', 'casas', 'texturas', 'boneco', 'som', 'tinta', 'turma', 'controles', 'equipamento', 'roupas', 'cofre'].map(m => import(`./js/${m}.js`).then(() => carga(n++)))); carga(35);
+  let n = 24; carga(6); await import('three'); carga(24);
+  await Promise.all(['pecas', 'casas', 'texturas', 'boneco', 'som', 'tinta', 'turma', 'controles', 'equipamento', 'roupas', 'cofre', 'modos', 'pads'].map(m => import(`./js/${m}.js`).then(() => carga(n++)))); carga(35);
   await import('./js/jogo.js');
 } catch (e) { console.error(e); const c = document.getElementById('carregando'); c.hidden = false; document.getElementById('cPct').hidden = true; document.getElementById('cTxt').textContent = 'O 3D não abriu neste aparelho. Atualize o navegador ou tente em outro.'; }
 </script>

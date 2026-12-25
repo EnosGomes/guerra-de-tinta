@@ -3,16 +3,18 @@ import * as THREE from 'three';
 import { Molde, PECAS, semear, sorte } from './pecas.js';
 import { RUA, JEITO } from './casas.js';
 import { cachoFolhas, letreiro } from './texturas.js';
-import { capim } from './tinta.js';
+import { capim, U } from './tinta.js';
 const CEL = .5; export const RAIO = .34, vento = { value: 0 };
 /* peças novas, só desta brincadeira */
 const NOVAS = {
   /* tonel de tinta: chegue perto e o garrafão enche */
   tonel(m, o, k) { m.tp('madeira'); m.cil('#9a6a3e', 0, .5, 0, .5, 1, .5); m.cil('#a87646', 0, .5, 0, .56, .62, .56); m.tp('lata'); for (const y of [.12, .34, .66, .9]) m.add(new THREE.TorusGeometry(y > .2 && y < .8 ? .565 : .515, .024, 8, 34), '#565d68', 0, y, 0, Math.PI / 2); m.add(new THREE.TorusGeometry(.47, .05, 10, 34), '#c98f55', 0, 1.01, 0, Math.PI / 2); m.tp('vidro').cil('#eafcff', 0, .985, 0, .45, .03, .45); m.tp('lata'); m.cil('#e0b13c', 0, .3, .62, .04, .2, .04, Math.PI / 2); m.cil('#e0b13c', 0, .25, .71, .03, .1, .035); m.caixa('#d9432f', 0, .37, .64, .15, .03, .04); m.tp('liso').add(new THREE.RingGeometry(1.86, 2.02, 56).rotateX(-Math.PI / 2), '#ffffff', 0, .03, 0); k.bloco({ w: .9, d: .9, h: 1.03 }); },
+  /* no modo neve, o tonel vira um monte de neve com pá: enche as mãos bem rápido */
+  monteNeve(m, o, k) { m.tp('pano'); m.bola('#e6edf6', 0, .1, 0, 1.05, .8, 1, 3); m.bola('#f2f6fb', .5, .08, .4, .62, .5, .6, 3); m.bola('#dfe8f3', -.55, .06, .3, .55, .42, .55, 3); m.tp('madeira').cil('#a8703e', .1, 1.15, .1, .03, 1.1, .03, .2, 0, .25); m.tp('lata').caixa('#d9432f', .22, .72, 0, .3, .36, .03, .2, 0, .25); m.tp('liso').add(new THREE.RingGeometry(1.86, 2.02, 56).rotateX(-Math.PI / 2), '#4bb4ff', 0, .04, 0); k.bloco({ w: 1.3, d: 1.3, h: .8 }); },
   pulaPula(m, o, k) { m.tp('lata'); m.add(new THREE.TorusGeometry(1.15, .07, 10, 36), '#1f5fd0', 0, .3, 0, Math.PI / 2); m.tp('pano'); m.add(new THREE.TorusGeometry(1.02, .11, 8, 36), '#ffc93c', 0, .31, 0, Math.PI / 2, 0, 0, 1, 1, .45); m.cil('#23202c', 0, .3, 0, .95, .03, .95, 0, 0, 32); m.tp('lata'); for (let i = 0; i < 6; i++) { const a = i * 1.047; m.cil('#c9c4ba', Math.cos(a) * 1.12, .14, Math.sin(a) * 1.12, .04, .28); } k.bloco({ w: 1.7, d: 1.7, h: .32 }); }
 };
 export class Arena {
-  constructor(mapa, cena, mat, leve, matSolto) {
+  constructor(mapa, cena, mat, leve, matSolto, neve = false) { this.neve = neve; this.casas = [];
     this.matSolto = matSolto; this.portas = [];
     semear(1234); this.mapa = mapa; [this.W, this.D] = mapa.tamanho; this.blocos = []; this.pulos = []; this.toneis = []; this.grupo = new THREE.Group(); cena.add(this.grupo);
     const geral = new Molde(), copas = []; for (const q of mapa.pecas) this.por(geral, q, copas);
@@ -20,12 +22,12 @@ export class Arena {
     this.borda(geral, copas); geral.m.identity(); this.chao(geral, mat); const g = geral.malha(mat); this.grupo.add(g); this.fundo(mat, copas); this.folhas(copas, mat);
     this.mato(leve); this.malhaCaminho(); this.sorteiaPortas();
   }
-  por(m, [nome, x, z, giro = 0, op = {}], copas) {
+  por(m, [nome, x, z, giro = 0, op = {}], copas) { const tonel = nome === 'tonel'; if (tonel && this.neve) nome = 'monteNeve';
     const rot = giro * Math.PI / 180, co = Math.cos(rot), si = Math.sin(rot), nada = () => {}, f = NOVAS[nome] || PECAS[nome]; if (!f) throw new Error('Peça desconhecida: ' + nome);
     m.m.makeRotationY(rot).setPosition(x, 0, z); m.t = 0; m.fixo = false; if (nome === 'casa' || nome === 'muro' || nome === 'venda') m.tp('reboco', false); else if (JEITO[nome]) m.tp(JEITO[nome], nome === 'tijolos');
     f(m, op, { solta: nada, esconde: nada, porta: o => this.abertura(o, x, z, rot, false), janela: o => this.abertura(o, x, z, rot, true), copa: () => copas.push(nome === 'mangueira' ? [x, 4.9, z, 3, '#4f8f3c', '#f2a02c'] : [x, 4, z, 1.9, '#6fae4a', '#e6d256']),
       bloco: b => { const a = b.x || 0, c = b.z || 0; this.blocos.push(bl(x + a * co + c * si, z - a * si + c * co, b.w, b.d, rot, b.h, !!b.anda, !!b.ve, b)); } });
-    if (nome === 'pulaPula') this.pulos.push({ x, z }); if (nome === 'tonel') this.toneis.push({ x, z }); m.fixo = false;
+    if (nome === 'pulaPula') this.pulos.push({ x, z }); if (tonel) this.toneis.push({ x, z }); if (nome === 'casa') this.casas.push({ x, z, co, si, hw: op.w / 2 - .12, hd: op.d / 2 - .12 }); m.fixo = false;
   }
   /* porta (uma folha) ou janela (duas folhas) que gira de verdade e, fechada, barra gente e tinta */
   abertura(o, px, pz, rot, janela) {
@@ -75,7 +77,7 @@ export class Arena {
       if (fruta && !longe) { tr.tp('pele'); for (let i = 0; i < 16; i++) { const a = i * 2.4; tr.bola(fruta, x + Math.cos(a) * r * (.75 + sorte() * .3), y - r * .4 + sorte() * r * .5, z + Math.sin(a) * r * (.75 + sorte() * .3), .1, .13, .1); } } }
     if (tr.p.length) this.grupo.add(tr.malha(mat)); if (!p.length) return; const g = new THREE.BufferGeometry(); for (const [k, a, t] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, t));
     const mf = new THREE.MeshStandardMaterial({ map: cachoFolhas(), vertexColors: true, alphaTest: .42, side: THREE.DoubleSide, roughness: .85, envMapIntensity: .5, emissive: '#2c4a12', emissiveIntensity: .18 });
-    mf.onBeforeCompile = s => { s.uniforms.vento = vento; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float vento;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x+=sin(vento*1.3+position.x*.7+position.y)*.06;transformed.y+=sin(vento*2.1+position.z*2.)*.02;'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
+    mf.onBeforeCompile = s => { s.uniforms.vento = vento; s.uniforms.modo = U.modo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float vento;varying float vCima;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCima=normal.y;transformed.x+=sin(vento*1.3+position.x*.7+position.y)*.06;transformed.y+=sin(vento*2.1+position.z*2.)*.02;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float modo;varying float vCima;').replace('#include <color_fragment>', '#include <color_fragment>\nif(modo>1.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.89,.96),smoothstep(-.1,.55,vCima)*.92);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
     const f = new THREE.Mesh(g, mf); f.castShadow = f.receiveShadow = true; this.grupo.add(f);
   }
   mato(leve) {
