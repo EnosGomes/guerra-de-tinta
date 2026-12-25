@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Guerra de Tinta</title>
+<meta name="claude:search" content="Guerra de Tinta, disputa de rua em 3D, 4 contra 4, em terceira pessoa. Crianças de bairro brasileiro pintam o chão com esguicho, canhão, borrifador, metralhadora, sniper, pistola com escudo, rodo, estilingue e balde, mergulham na própria tinta, jogam bombas de 3 segundos e granadas que congelam, e enchem o garrafão em tonéis pelo mapa. Vence a equipe que cobrir mais chão. Tela dividida para 1 a 4 pessoas, com bots, controle, teclado ou toque. Jogo de tiro de tinta, paintball, território, multijogador local.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="css/lambanca.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body data-fase="carrega">
+<canvas id="tela" tabindex="-1" aria-label="Rua em 3D sendo pintada por duas equipes"></canvas>
+<div id="carregando" role="status"><style>#carregando{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;background:#ffb52e;color:#231632;z-index:20;text-align:center;padding:20px}#carregando svg{width:min(270px,58vw,46vh);overflow:visible}#nivel{transform:translateY(calc((100 - var(--p,0))*1.72px));transition:transform .12s linear}#onda{animation:onda 1.6s linear infinite}@keyframes onda{to{transform:translateX(-80px)}}#cPct{font:900 74px/1 var(--t);font-variant-numeric:tabular-nums}#cTxt{font:400 30px/1.1 var(--t);margin:0}</style>
+<svg viewBox="0 0 240 300" aria-hidden="true"><defs><clipPath id="corpo"><rect x="82" y="92" width="76" height="158" rx="38"/></clipPath></defs>
+<g stroke="#231632" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M78 40C60 14 34 26 26 60M162 40c18-26 44-14 52 20" fill="none"/><path d="M168 44V16" fill="none"/><circle cx="168" cy="12" r="7" fill="#6a2be0"/><path d="M66 268h34l8 24H58zM140 268h34l8 24h-50z" fill="#5d6675"/><rect x="16" y="84" width="44" height="164" rx="22" fill="#fff"/><rect x="180" y="84" width="44" height="164" rx="22" fill="#fff"/><path d="M18 122h40M18 206h40M182 122h40M182 206h40" stroke="#6a2be0"/><rect x="44" y="36" width="152" height="236" rx="38" fill="#fff"/></g><rect x="66" y="58" width="108" height="12" rx="6" fill="#6a2be0"/><rect x="70" y="80" width="100" height="182" rx="46" fill="#c9d1dd"/><rect x="82" y="92" width="76" height="158" rx="38" fill="#2f2440"/>
+<g clip-path="url(#corpo)"><g id="nivel"><g id="onda"><path d="M-10 92q20-11 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0V320H-10z" fill="#7a35f0"/><path d="M-30 106q20-8 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0v9H-30z" fill="#a678ff"/></g><g fill="#b78fff"><circle cx="106" cy="150" r="6"/><circle cx="136" cy="184" r="8"/><circle cx="112" cy="218" r="4"/></g></g><path d="M98 120v98" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".5"/></g><rect x="82" y="92" width="76" height="158" rx="38" fill="none" stroke="#231632" stroke-width="7"/><path d="M158 140h-16M158 171h-22M158 202h-16" stroke="#fff" stroke-width="5" stroke-linecap="round"/><g fill="#3ddc6b"><circle cx="58" cy="100" r="5"/><circle cx="58" cy="118" r="5"/></g><circle cx="58" cy="136" r="5" fill="#ffc52e"/></svg>
+<b id="cPct">0%</b><p id="cTxt">Carregando ...</p>
+<script>{ let alvo = 0, mostra = 0, liga = 0; const c = document.getElementById('carregando'), n = document.getElementById('cPct'); const anda = () => { mostra += Math.max(.6, (alvo - mostra) * .16); if (mostra >= alvo) mostra = alvo; n.textContent = Math.round(mostra) + '%'; c.style.setProperty('--p', mostra); liga = mostra < alvo ? requestAnimationFrame(anda) : 0; }; /* espera a mochila encher de verdade antes de abrir o jogo */ window.cargaCheia = async () => { const t = performance.now(); while (mostra < 100 && performance.now() - t < 2500) await new Promise(r => setTimeout(r, 30)); await new Promise(r => setTimeout(r, 350)); }; window.carga = (p, zera) => { if (zera) mostra = 0; alvo = p; if (!liga) liga = requestAnimationFrame(anda); }; }</script></div>
+
+<div id="huds" hidden></div>
+<div id="placar" hidden><div class="linha"><b id="pt1">0,0%</b><div id="barra"><i></i><i></i></div><b id="pt2">0,0%</b></div><b id="tempo">3:00</b></div>
+<canvas id="mapinha" hidden aria-hidden="true"></canvas>
+<b id="grito" role="status" hidden></b>
+<button id="btPausa" type="button" aria-label="Pausar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M17 5v14"/></svg></button>
+<button id="btCam" type="button" aria-label="Câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+<div id="toque" hidden><div class="vara"><i></i></div><button data-b="tiro" type="button">Tinta</button><button data-b="desl" type="button">Mergulha</button><button data-b="pulo" type="button">Pula</button><button data-b="bomba" type="button">Bomba</button><button data-b="gel" type="button">Gelinho</button><button data-b="agacha" type="button">Abaixa</button><button data-b="zoom" type="button">Zoom</button><button data-b="tab" type="button">Ranking</button></div>
+
+<main id="menu" hidden><form id="opcoes" data-passo="1">
+  <header><h1>Guerra de Tinta</h1><ol id="trilha"><li>Jogadores</li><li>Conexão</li><li>Partida</li></ol><span class="saldo" title="Suas moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M12 5.500c2.600 3.600 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.400 4.200-8z" fill="#c27a00"/></svg><b>0</b></span></header>
+  <section id="p1"><h2>Quantas pessoas vão jogar?</h2><div id="quantos"></div><p class="nota">São 4 contra 4. Bots completam as equipes.</p></section>
+  <section id="p2" hidden><div class="topo"><h2>Como cada pessoa vai se conectar?</h2><div id="times" role="group" aria-label="Nomes das equipes"></div></div><div id="vagas"></div><p id="dicaVagas" class="nota"></p></section>
+  <section id="p3" hidden><h2>Detalhes da partida</h2><div id="ajustes">
+    <fieldset class="larga"><legend>Mapa</legend><div class="seg" id="sMapa"></div></fieldset>
+    <fieldset><legend>Tempo</legend><div class="seg" id="sTempo"></div></fieldset>
+    <fieldset><legend>Dificuldade dos bots</legend><div class="seg" id="sNivel"></div></fieldset>
+    <fieldset class="larga"><legend>Tintas</legend><div class="seg" id="sCor"></div></fieldset></div></section>
+  <footer><button id="voltarPasso" type="button" hidden>Voltar</button><button id="jogar" class="forte" type="submit" hidden>Continuar</button><button id="btLoja" type="button">Loja</button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button></footer>
+</form></main>
+
+<section id="loja" hidden aria-labelledby="tl"><div id="lojaPainel">
+  <div class="lojaTopo"><h2 id="tl">Loja</h2><span class="saldo"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M12 5.500c2.600 3.600 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.400 4.200-8z" fill="#c27a00"/></svg><b>0</b></span><button id="lojaFecha" type="button">Voltar</button></div>
+  <div class="seg" id="abas"><button type="button" data-a="p">Personagens</button><button type="button" data-a="r">Roupas</button><button type="button" data-a="a">Armas</button></div>
+  <div id="quemVeste" hidden><span>Vestindo</span><button id="qvAntes" type="button" aria-label="Personagem anterior">‹</button><img id="qvFoto" alt=""><b id="qvNome"></b><button id="qvDepois" type="button" aria-label="Próximo personagem">›</button></div>
+  <div id="itens"></div>
+  <div class="lojaPe"><div><b id="lojaNome"></b><p id="lojaTxt"></p></div><button id="lojaAcao" class="forte" type="button"></button></div></div></section>
+<section id="como" class="cartaz" hidden aria-labelledby="tc"><h2 id="tc">Como se joga</h2>
+  <ul><li><b>Pinte o chão.</b> Parede, carro e telhado também sujam, mas só o chão vale ponto.</li><li><b>Segure o tiro por 2 segundos</b> e ele vira um jato contínuo.</li><li><b>A tinta acaba.</b> Também dá para encher em um tonel, embaixo da gota azul, ou na sua base.</li><li><b>Bomba:</b> quica e estoura depois de 3 segundos.</li><li><b>Gelinho</b> congela os outros por 1 segundo.</li><li><b>Mergulhe na sua tinta:</b> você corre mais, enche o garrafão e ninguém acerta. Se pintarem por cima, você sai.</li><li><b>A vida zerou?</b> Você volta da base em 4 segundos.</li><li><b>Colega machucado?</b> Atire nele para curar um pouco.</li><li><b>Pula-pula</b> joga você no telhado. Com a Zefa, segure o pulo no ar e plane.</li><li><b>Moedas:</b> derrube, ajude, pinte e vença para comprar na loja.</li></ul>
+  <div class="scroll"><table><thead><tr><th></th><th>Teclado e mouse</th><th>Teclado, setas</th><th>Controle</th></tr></thead><tbody id="tabela"></tbody></table></div>
+  <button class="forte fecha" type="button">Entendi</button></section>
+<section id="opc" class="cartaz" hidden aria-labelledby="to"><h2 id="to">Opções</h2>
+  <label class="reg" for="sens"><span>Velocidade da câmera</span><input id="sens" type="range" min="0.4" max="2" step="0.1"></label>
+  <label class="reg" for="volMus"><span>Música</span><input id="volMus" type="range" min="0" max="1.6" step="0.1"></label>
+  <label class="chk" for="inv"><input id="inv" type="checkbox"><span>Inverter câmera para cima e para baixo</span></label>
+  <label class="chk" for="ajuda"><input id="ajuda" type="checkbox"><span>Ajuda de mira no controle e no toque</span></label>
+  <label class="chk" for="mudo"><input id="mudo" type="checkbox"><span>Desligar todos os sons</span></label>
+  <fieldset><legend>Tela dividida em dois</legend><div class="seg" id="sDiv"></div></fieldset>
+  <button class="forte fecha" type="button">Pronto</button></section>
+<section id="pausa" class="cartaz" hidden aria-labelledby="tp"><h2 id="tp">Pausado</h2><p id="porque"></p><button id="voltar" class="forte" type="button">Continuar</button><button id="pCam" type="button">Câmera</button><button id="pOpc" type="button">Opções</button><button id="pComo" type="button">Como se joga</button><button id="sair" type="button">Sair para o menu</button></section>
+<section id="camera" hidden aria-labelledby="tcam"><h2 id="tcam">Câmera</h2><div class="seg" id="camQuem" hidden></div>
+  <fieldset><legend>Zoom</legend><div id="visoes"><label><input type="radio" name="visao" id="v-perto" value="perto"><span>Perto</span></label><label><input type="radio" name="visao" id="v-padrao" value="padrao"><span>Padrão</span></label><label><input type="radio" name="visao" id="v-longe" value="longe"><span>Longe</span></label><label><input type="radio" name="visao" id="v-aerea" value="aerea"><span>Aérea</span></label></div></fieldset>
+  <label class="reg" for="camDist"><span>Distância</span><output id="oDist" for="camDist"></output><input id="camDist" type="range" min="1.6" max="16" step="0.1"></label>
+  <label class="reg" for="camEixo"><span>Eixo (giro)</span><output id="oEixo" for="camEixo"></output><input id="camEixo" type="range" min="-60" max="60" step="1"></label>
+  <label class="reg" for="camAng"><span>Inclinação</span><output id="oAng" for="camAng"></output><input id="camAng" type="range" min="-10" max="80" step="1"></label>
+  <div class="pe"><button id="camPadrao" type="button">Voltar ao padrão</button><button id="camPronto" class="forte fecha" type="button">Pronto</button></div></section>
+<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos" hidden></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="mudar" type="button">Voltar ao menu</button></div></section>
+<noscript><p>Ative o JavaScript do navegador para jogar.</p></noscript>
+<script type="module">
+/* cada etapa que termina enche mais um pouco a mochila */
+try {
+  let n = 26; carga(6); await import('three'); carga(24);
+  await Promise.all(['pecas', 'casas', 'texturas', 'boneco', 'som', 'tinta', 'turma', 'controles', 'equipamento', 'roupas', 'cofre'].map(m => import(`./js/${m}.js`).then(() => carga(n++)))); carga(35);
+  await import('./js/jogo.js');
+} catch (e) { console.error(e); const c = document.getElementById('carregando'); c.hidden = false; document.getElementById('cPct').hidden = true; document.getElementById('cTxt').textContent = 'O 3D não abriu neste aparelho. Atualize o navegador ou tente em outro.'; }
+</script>
+</body>
+</html>
