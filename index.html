@@ -20,21 +20,22 @@
 <div id="huds" hidden></div>
 <div id="placar" hidden><div class="linha"><b id="pt1">0,0%</b><div id="barra"><i></i><i></i></div><b id="pt2">0,0%</b></div><b id="tempo">3:00</b></div>
 <canvas id="mapinha" hidden aria-hidden="true"></canvas>
+<b id="fps" hidden></b>
 <b id="grito" role="status" hidden></b>
 <button id="btPausa" type="button" aria-label="Pausar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M17 5v14"/></svg></button>
 <button id="btCam" type="button" aria-label="Câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
-<div id="toque" hidden><div class="vara"><i></i></div><button data-b="tiro" type="button">Tinta</button><button data-b="desl" type="button">Mergulha</button><button data-b="pulo" type="button">Pula</button><button data-b="bomba" type="button">Bomba</button><button data-b="gel" type="button">Gelinho</button><button data-b="agacha" type="button">Abaixa</button><button data-b="zoom" type="button">Zoom</button><button data-b="tab" type="button">Ranking</button></div>
+<div id="toque" hidden><div class="vara"><i></i></div><button data-b="tiro" type="button">Tinta</button><button data-b="desl" type="button">Mergulha</button><button data-b="pulo" type="button">Pula</button><button data-b="bomba" type="button">Bomba</button><button data-b="gel" type="button">Gelinho</button><button data-b="agacha" type="button">Abaixa</button><button data-b="zoom" type="button">Zoom</button><button data-b="tab" type="button">Ranking</button><button data-b="usa" type="button" hidden>Abrir</button></div>
 
 <main id="menu" hidden><form id="opcoes" data-passo="1">
   <header><h1>Guerra de Tinta</h1><ol id="trilha"><li>Jogadores</li><li>Conexão</li><li>Partida</li></ol><span class="saldo" title="Suas moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M12 5.500c2.600 3.600 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.400 4.200-8z" fill="#c27a00"/></svg><b>0</b></span></header>
   <section id="p1"><h2>Quantas pessoas vão jogar?</h2><div id="quantos"></div><p class="nota">São 4 contra 4. Bots completam as equipes.</p></section>
-  <section id="p2" hidden><div class="topo"><h2>Como cada pessoa vai se conectar?</h2><div id="times" role="group" aria-label="Nomes das equipes"></div></div><div id="vagas"></div><p id="dicaVagas" class="nota"></p></section>
+  <section id="p2" hidden><div class="topo"><h2>Como cada pessoa vai se conectar?</h2><div id="times" role="group" aria-label="Nomes das equipes"></div></div><div id="vagas"></div><div class="ajuste2"><fieldset><legend>Recuperar vida</legend><div class="seg" id="sVida"></div></fieldset><p id="dicaVagas" class="nota"></p></div></section>
   <section id="p3" hidden><h2>Detalhes da partida</h2><div id="ajustes">
     <fieldset class="larga"><legend>Mapa</legend><div class="seg" id="sMapa"></div></fieldset>
     <fieldset><legend>Tempo</legend><div class="seg" id="sTempo"></div></fieldset>
     <fieldset><legend>Dificuldade dos bots</legend><div class="seg" id="sNivel"></div></fieldset>
     <fieldset class="larga"><legend>Tintas</legend><div class="seg" id="sCor"></div></fieldset></div></section>
-  <footer><button id="voltarPasso" type="button" hidden>Voltar</button><button id="jogar" class="forte" type="submit" hidden>Continuar</button><button id="btLoja" type="button">Loja</button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button><button id="maisJogos" type="button" onclick="location.href='https://enosgomes.github.io/tito-games/'">Mais jogos</button><versao-tito class="nota" jogo="guerra-de-tinta"></versao-tito></footer>
+  <footer><button id="voltarPasso" type="button" hidden>Voltar</button><button id="jogar" class="forte" type="submit" hidden>Continuar</button><button id="btLoja" type="button">Loja</button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button></footer>
 </form></main>
 
 <section id="loja" hidden aria-labelledby="tl"><div id="lojaPainel">
@@ -44,26 +45,41 @@
   <div id="itens"></div>
   <div class="lojaPe"><div><b id="lojaNome"></b><p id="lojaTxt"></p></div><button id="lojaAcao" class="forte" type="button"></button></div></div></section>
 <section id="como" class="cartaz" hidden aria-labelledby="tc"><h2 id="tc">Como se joga</h2>
-  <ul><li><b>Pinte o chão.</b> Parede, carro e telhado também sujam, mas só o chão vale ponto.</li><li><b>Segure o tiro por 2 segundos</b> e ele vira um jato contínuo.</li><li><b>A tinta acaba.</b> Também dá para encher em um tonel, embaixo da gota azul, ou na sua base.</li><li><b>Bomba:</b> quica e estoura depois de 3 segundos.</li><li><b>Gelinho</b> congela os outros por 1 segundo.</li><li><b>Mergulhe na sua tinta:</b> você corre mais, enche o garrafão e ninguém acerta. Se pintarem por cima, você sai.</li><li><b>A vida zerou?</b> Você volta da base em 4 segundos.</li><li><b>Colega machucado?</b> Atire nele para curar um pouco.</li><li><b>Pula-pula</b> joga você no telhado. Com a Zefa, segure o pulo no ar e plane.</li><li><b>Moedas:</b> derrube, ajude, pinte e vença para comprar na loja.</li></ul>
+  <ul><li><b>Pinte o chão.</b> Parede, carro e telhado também sujam, mas só o chão vale ponto.</li><li><b>Segure o tiro por 2 segundos</b> e ele vira um jato contínuo.</li><li><b>A tinta acaba.</b> Também dá para encher em um tonel, embaixo da gota azul, ou na sua base.</li><li><b>Bomba:</b> quica e estoura depois de 3 segundos.</li><li><b>Gelinho</b> congela os outros por 1 segundo.</li><li><b>Mergulhe na sua tinta:</b> você corre mais, enche o garrafão e ninguém acerta. Se pintarem por cima, você sai.</li><li><b>A vida zerou?</b> Você volta da base em 4 segundos.</li><li><b>Colega machucado?</b> Atire nele para curar um pouco.</li><li><b>Pula-pula</b> joga você no telhado. </li><li><b>Asas:</b> pule de um lugar alto e segure o pulo, ou aperte de novo no ar, para planar. Elas têm energia, que recarrega no chão.</li><li><b>Portas e janelas</b> abrem e fecham com E. Fechadas, seguram a tinta.</li><li><b>Corações no mapa:</b> se ligar essa opção, a vida não volta sozinha. Pegue os da sua cor.</li><li><b>Moedas:</b> derrube, ajude, pinte e vença para comprar na loja.</li></ul>
   <div class="scroll"><table><thead><tr><th></th><th>Teclado e mouse</th><th>Teclado, setas</th><th>Controle</th></tr></thead><tbody id="tabela"></tbody></table></div>
   <button class="forte fecha" type="button">Entendi</button></section>
 <section id="opc" class="cartaz" hidden aria-labelledby="to"><h2 id="to">Opções</h2>
   <label class="reg" for="sens"><span>Velocidade da câmera</span><input id="sens" type="range" min="0.4" max="2" step="0.1"></label>
-  <label class="reg" for="volMus"><span>Música</span><input id="volMus" type="range" min="0" max="1.6" step="0.1"></label>
   <label class="chk" for="inv"><input id="inv" type="checkbox"><span>Inverter câmera para cima e para baixo</span></label>
   <label class="chk" for="ajuda"><input id="ajuda" type="checkbox"><span>Ajuda de mira no controle e no toque</span></label>
-  <label class="chk" for="mudo"><input id="mudo" type="checkbox"><span>Desligar todos os sons</span></label>
   <fieldset><legend>Tela dividida em dois</legend><div class="seg" id="sDiv"></div></fieldset>
+  <div class="pe"><button id="oSom" type="button">Som</button><button id="oGraf" type="button">Gráficos</button></div>
   <button class="forte fecha" type="button">Pronto</button></section>
-<section id="pausa" class="cartaz" hidden aria-labelledby="tp"><h2 id="tp">Pausado</h2><p id="porque"></p><button id="voltar" class="forte" type="button">Continuar</button><button id="pCam" type="button">Câmera</button><button id="pOpc" type="button">Opções</button><button id="pComo" type="button">Como se joga</button><button id="sair" type="button">Sair para o menu</button></section>
+<section id="menuSom" class="cartaz" hidden aria-labelledby="ts"><h2 id="ts">Som</h2>
+  <div class="canal"><label class="chk" for="fxLiga"><input id="fxLiga" type="checkbox"><span>Efeitos</span></label><output id="oFx" for="volFx"></output><input id="volFx" type="range" min="0" max="1.5" step="0.05" aria-label="Volume dos efeitos"></div>
+  <div class="canal"><label class="chk" for="musLiga"><input id="musLiga" type="checkbox"><span>Música</span></label><output id="oMus" for="volMus"></output><input id="volMus" type="range" min="0" max="1.6" step="0.05" aria-label="Volume da música"></div>
+  <fieldset><legend>Música da partida</legend><div class="seg quebra" id="sFaixa"></div></fieldset>
+  <button class="forte fecha" type="button">Pronto</button></section>
+<section id="menuGraf" class="lateral" hidden aria-labelledby="tg"><h2 id="tg">Gráficos</h2>
+  <fieldset><legend>Qualidade</legend><div class="seg" id="gNivel"><button type="button" data-v="leve">Leve</button><button type="button" data-v="medio">Médio</button><button type="button" data-v="alto">Alto</button><button type="button" data-v="ultra">Ultra</button></div></fieldset>
+  <label class="reg" for="gNit"><span>Nitidez</span><output id="ogNit" for="gNit"></output><input id="gNit" type="range" min="0.4" max="1.4" step="0.05"></label>
+  <fieldset><legend>Sombras</legend><div class="seg" id="gSombra"><button type="button" data-v="0">Sem</button><button type="button" data-v="1">Leves</button><button type="button" data-v="2">Boas</button><button type="button" data-v="3">Finas</button></div></fieldset>
+  <label class="reg" for="gCap"><span>Capim</span><output id="ogCap" for="gCap"></output><input id="gCap" type="range" min="0" max="1" step="0.05"></label>
+  <label class="reg" for="gPar"><span>Respingos</span><output id="ogPar" for="gPar"></output><input id="gPar" type="range" min="0.1" max="1.5" step="0.1"></label>
+  <label class="reg" for="gBri"><span>Brilho</span><output id="ogBri" for="gBri"></output><input id="gBri" type="range" min="0.6" max="1.7" step="0.02"></label>
+  <label class="chk" for="gAuto"><input id="gAuto" type="checkbox"><span>Baixar a nitidez sozinho se travar</span></label>
+  <label class="chk" for="gFps"><input id="gFps" type="checkbox"><span>Mostrar quadros por segundo</span></label>
+  <button class="forte fecha" type="button">Pronto</button></section>
+<section id="menuCtrl" class="cartaz" hidden aria-labelledby="tk"><h2 id="tk">Controles</h2><div id="ctrls"></div><p id="semPad">Nenhum controle de videogame encontrado. Conecte e aperte qualquer botão nele.</p>
+  <button class="forte fecha" type="button">Pronto</button></section>
+<section id="pausa" class="cartaz" hidden aria-labelledby="tp"><h2 id="tp">Pausado</h2><p id="porque"></p><button id="voltar" class="forte" type="button">Continuar</button><button id="pCtrl" type="button">Controles</button><button id="pSom" type="button">Som</button><button id="pGraf" type="button">Gráficos</button><button id="pCam" type="button">Câmera</button><button id="pOpc" type="button">Opções</button><button id="pComo" type="button">Como se joga</button><button id="sair" type="button">Sair para o menu</button></section>
 <section id="camera" hidden aria-labelledby="tcam"><h2 id="tcam">Câmera</h2><div class="seg" id="camQuem" hidden></div>
   <fieldset><legend>Zoom</legend><div id="visoes"><label><input type="radio" name="visao" id="v-perto" value="perto"><span>Perto</span></label><label><input type="radio" name="visao" id="v-padrao" value="padrao"><span>Padrão</span></label><label><input type="radio" name="visao" id="v-longe" value="longe"><span>Longe</span></label><label><input type="radio" name="visao" id="v-aerea" value="aerea"><span>Aérea</span></label></div></fieldset>
   <label class="reg" for="camDist"><span>Distância</span><output id="oDist" for="camDist"></output><input id="camDist" type="range" min="1.6" max="16" step="0.1"></label>
   <label class="reg" for="camEixo"><span>Eixo (giro)</span><output id="oEixo" for="camEixo"></output><input id="camEixo" type="range" min="-60" max="60" step="1"></label>
   <label class="reg" for="camAng"><span>Inclinação</span><output id="oAng" for="camAng"></output><input id="camAng" type="range" min="-10" max="80" step="1"></label>
   <div class="pe"><button id="camPadrao" type="button">Voltar ao padrão</button><button id="camPronto" class="forte fecha" type="button">Pronto</button></div></section>
-<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos" hidden></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="mudar" type="button">Voltar ao menu</button><button type="button" onclick="location.href='https://enosgomes.github.io/tito-games/'">Mais jogos no Tito Games</button></div></section>
-<script async src="https://enosgomes.github.io/tito-games/js/versao.js"></script>
+<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos" hidden></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="mudar" type="button">Voltar ao menu</button></div></section>
 <noscript><p>Ative o JavaScript do navegador para jogar.</p></noscript>
 <script type="module">
 /* cada etapa que termina enche mais um pouco a mochila */

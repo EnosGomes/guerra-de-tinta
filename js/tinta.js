@@ -31,7 +31,7 @@ export class Tinta {
     const i = Math.floor((x + this.W / 2) / V), j = Math.floor((z + this.D / 2) / V), k = Math.min(this.vy - 1, Math.floor(y / V)); if (i < 0 || j < 0 || i >= this.vx || j >= this.vz) return 0; const p = ((k * this.vz + j) * this.vx + i) * 2, a = this.v[p], b = this.v[p + 1]; return Math.max(a, b) < 118 ? 0 : a > b ? 1 : 2;
   }
   parte(eq) { return this.conta[eq] / this.total; }
-  sobe(dt) { if (this.sujoA) { this.tA.needsUpdate = true; this.sujoA = false; } if ((this.tv -= dt) <= 0 && this.sujoV) { this.tV.needsUpdate = true; this.sujoV = false; this.tv = .07; } }
+  sobe(dt) { if (this.sujoA) { this.tA.needsUpdate = true; this.sujoA = false; } if ((this.tv -= dt) <= 0 && this.sujoV) { this.tV.needsUpdate = true; this.sujoV = false; this.tv = this.nx > 700 ? .1 : .07; } }
   fim() { this.tA.dispose(); this.tV.dispose(); }
 }
 /* uniforms divididos por tudo que recebe tinta */

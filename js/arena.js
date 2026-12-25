@@ -12,20 +12,36 @@ const NOVAS = {
   pulaPula(m, o, k) { m.tp('lata'); m.add(new THREE.TorusGeometry(1.15, .07, 10, 36), '#1f5fd0', 0, .3, 0, Math.PI / 2); m.tp('pano'); m.add(new THREE.TorusGeometry(1.02, .11, 8, 36), '#ffc93c', 0, .31, 0, Math.PI / 2, 0, 0, 1, 1, .45); m.cil('#23202c', 0, .3, 0, .95, .03, .95, 0, 0, 32); m.tp('lata'); for (let i = 0; i < 6; i++) { const a = i * 1.047; m.cil('#c9c4ba', Math.cos(a) * 1.12, .14, Math.sin(a) * 1.12, .04, .28); } k.bloco({ w: 1.7, d: 1.7, h: .32 }); }
 };
 export class Arena {
-  constructor(mapa, cena, mat, leve) {
+  constructor(mapa, cena, mat, leve, matSolto) {
+    this.matSolto = matSolto; this.portas = [];
     semear(1234); this.mapa = mapa; [this.W, this.D] = mapa.tamanho; this.blocos = []; this.pulos = []; this.toneis = []; this.grupo = new THREE.Group(); cena.add(this.grupo);
     const geral = new Molde(), copas = []; for (const q of mapa.pecas) this.por(geral, q, copas);
     for (const c of mapa.chao) if (c[0] === 'agua') this.blocos.push(bl(c[1], c[2], c[3] * .82, c[4] * .82, 0, .1, false, true, { topo: Infinity }));
     this.borda(geral, copas); geral.m.identity(); this.chao(geral, mat); const g = geral.malha(mat); this.grupo.add(g); this.fundo(mat, copas); this.folhas(copas, mat);
-    this.mato(leve); this.malhaCaminho();
+    this.mato(leve); this.malhaCaminho(); this.sorteiaPortas();
   }
   por(m, [nome, x, z, giro = 0, op = {}], copas) {
     const rot = giro * Math.PI / 180, co = Math.cos(rot), si = Math.sin(rot), nada = () => {}, f = NOVAS[nome] || PECAS[nome]; if (!f) throw new Error('Peça desconhecida: ' + nome);
     m.m.makeRotationY(rot).setPosition(x, 0, z); m.t = 0; m.fixo = false; if (nome === 'casa' || nome === 'muro' || nome === 'venda') m.tp('reboco', false); else if (JEITO[nome]) m.tp(JEITO[nome], nome === 'tijolos');
-    f(m, op, { solta: nada, porta: nada, esconde: nada, copa: () => copas.push(nome === 'mangueira' ? [x, 4.9, z, 3, '#4f8f3c', '#f2a02c'] : [x, 4, z, 1.9, '#6fae4a', '#e6d256']),
+    f(m, op, { solta: nada, esconde: nada, porta: o => this.abertura(o, x, z, rot, false), janela: o => this.abertura(o, x, z, rot, true), copa: () => copas.push(nome === 'mangueira' ? [x, 4.9, z, 3, '#4f8f3c', '#f2a02c'] : [x, 4, z, 1.9, '#6fae4a', '#e6d256']),
       bloco: b => { const a = b.x || 0, c = b.z || 0; this.blocos.push(bl(x + a * co + c * si, z - a * si + c * co, b.w, b.d, rot, b.h, !!b.anda, !!b.ve, b)); } });
     if (nome === 'pulaPula') this.pulos.push({ x, z }); if (nome === 'tonel') this.toneis.push({ x, z }); m.fixo = false;
   }
+  /* porta (uma folha) ou janela (duas folhas) que gira de verdade e, fechada, barra gente e tinta */
+  abertura(o, px, pz, rot, janela) {
+    const co = Math.cos(rot), si = Math.sin(rot), poe = (x, z) => [px + x * co + z * si, pz - x * si + z * co], [x, z] = poe(o.x, o.z), y0 = janela ? o.de : 0, h = janela ? o.ate : o.h, b = bl(x, z, o.w, .16, rot, h, false, !janela && !!o.ripas, { y0, topo: Infinity }), folhas = []; b.off = true; this.blocos.push(b);
+    for (const s of janela ? [-1, 1] : [-1]) { const g = new THREE.Group(), m = new Molde(), w = janela ? o.w / 2 - .01 : o.w, alt = h - y0 - .03, d = -s; m.tp('madeira');
+      if (janela) { m.caixa(o.cor, d * w / 2, alt / 2, 0, w, alt, .05); for (let l = 0; l < 5; l++) m.caixa(o.faixa, d * w / 2, .17 + l * (alt - .3) / 4, 0, w - .13, .05, .075); m.tp('lata').bola('#d8b45a', d * (w - .07), alt / 2, o.s * .045, .022); }
+      else if (o.ripas) { for (let l = 0; l < 6; l++) m.caixa(o.cor, d * (.06 + l * (w - .12) / 5), alt / 2, 0, .09, alt, .04); for (const y of [.25, alt - .3]) m.caixa('#a8743f', d * w / 2, y, .03, w, .09, .04); }
+      else { m.caixa(o.cor, d * w / 2, alt / 2, 0, w, alt, .07); for (const y of [.55, 1.45]) for (const q of [-.045, .045]) m.caixa('#a5683c', d * w / 2, y, q, w - .32, .68, .02); m.tp('lata'); for (const q of [-.075, .075]) { m.bola('#e8c15a', d * (w - .13), 1.02, q, .042, .042, .042, 2); m.cil('#c79a35', d * (w - .13), 1.02, q * .7, .018, .05, .018, Math.PI / 2); } }
+      const [hx, hz] = poe(o.x + s * o.w / 2, o.z + (janela ? o.s * .13 : 0)); g.position.set(hx, y0 + .02, hz); g.rotation.y = rot; g.add(m.malha(this.matSolto)); this.grupo.add(g); folhas.push({ g, gira: janela ? s * o.s * 2.9 : 1.75 }); }
+    this.portas.push({ x, z, rot, b, folhas, janela, aberta: true, v: 1, w: o.w });
+  }
+  poePorta(p, aberta, ja) { p.aberta = aberta; p.b.off = aberta; if (ja) p.v = aberta ? 1 : 0; p.mexe = true; }
+  sorteiaPortas() { for (const p of this.portas) this.poePorta(p, Math.random() < (p.janela ? .6 : .4), true); this.anima(0); }
+  /* a porta ou janela ao alcance de quem está em (x, z) olhando para r */
+  portaPerto(x, y, z, r, alcance = 1.7) { let m = null, md = alcance; if (y > 1.2) return null; for (const p of this.portas) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < md && (d < .75 || (dx * Math.sin(r) + dz * Math.cos(r)) / d > .2)) { md = d; m = p; } } return m; }
+  anima(dt) { for (const p of this.portas) { if (!p.mexe) continue; const a = p.aberta ? 1 : 0; p.v += (a - p.v) * Math.min(1, dt * 9); if (Math.abs(a - p.v) < .004) { p.v = a; p.mexe = false; } for (const f of p.folhas) f.g.rotation.y = p.rot + f.gira * p.v; } }
   borda(m, copas) {
     const { W, D } = this, mato = this.mapa.fundo === 'mato'; let mk = 0;
     const fila = (x, z, w, r) => { m.m.makeRotationY(r).setPosition(x, 0, z); if (mato) { m.tp('madeira'); for (let i = 0; i <= w; i += 2) m.cil('#8c6239', i - w / 2, .6, 0, .09, 1.2, .08); for (const y of [.4, .75, 1.05]) m.caixa('#a87a4b', 0, y, 0, w, .07, .05); } else { m.tp('reboco'); m.caixa(['#d9b792', '#cfa07a', '#c9b48a', '#d8a890'][mk++ % 4], 0, 1.1, 0, w, 2.2, .3); m.tp('concreto').caixa('#9c6f52', 0, 2.24, 0, w, .12, .45); } };
@@ -63,16 +79,16 @@ export class Arena {
     const f = new THREE.Mesh(g, mf); f.castShadow = f.receiveShadow = true; this.grupo.add(f);
   }
   mato(leve) {
-    const { W, D } = this, l = [], tudo = this.mapa.fundo === 'mato', n = Math.round(W * D * (tudo ? 4.5 : 9) * (leve ? .4 : 1)), dentro = ([, x, z, w, d], X, Z) => Math.abs(X - x) < w / 2 && Math.abs(Z - z) < d / 2;
-    for (let i = 0; i < n; i++) { const x = (sorte() - .5) * (W - .8), z = (sorte() - .5) * (D - .8); let t = tudo ? 'grama' : ''; for (const c of this.mapa.chao) if (dentro(c, x, z)) t = c[0]; if (t === 'grama' && !this.solido(x, z)) l.push([x, z, .01]); } if (l.length) this.grupo.add(capim(l, vento));
+    const { W, D } = this, l = [], tudo = this.mapa.fundo === 'mato', n = Math.round(W * D * (tudo ? 4.5 : 9) * (leve ? .4 : 1) * Math.min(1, 2600 / (W * D)) ** .5), dentro = ([, x, z, w, d], X, Z) => Math.abs(X - x) < w / 2 && Math.abs(Z - z) < d / 2;
+    for (let i = 0; i < n; i++) { const x = (sorte() - .5) * (W - .8), z = (sorte() - .5) * (D - .8); let t = tudo ? 'grama' : ''; for (const c of this.mapa.chao) if (dentro(c, x, z)) t = c[0]; if (t === 'grama' && !this.solido(x, z)) l.push([x, z, .01]); } if (l.length) { this.capim = capim(l, vento); this.capim.total = l.length; this.grupo.add(this.capim); }
   }
   /* há algo sólido apoiado no chão aqui? (não vale ponto) */
-  solido(x, z) { if (Math.abs(x) > this.W / 2 - .3 || Math.abs(z) > this.D / 2 - .3) return true; for (const b of this.blocos) { if (b.anda || b.y0 > .3 || b.topo < .4) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.co - dz * b.si) < b.hw && Math.abs(dx * b.si + dz * b.co) < b.hd) return true; } return false; }
+  solido(x, z) { if (Math.abs(x) > this.W / 2 - .3 || Math.abs(z) > this.D / 2 - .3) return true; for (const b of this.blocos) { if (b.off || b.anda || b.y0 > .3 || b.topo < .4) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.co - dz * b.si) < b.hw && Math.abs(dx * b.si + dz * b.co) < b.hd) return true; } return false; }
   altura(b, x, z) { if (!b.agua) return b.topo; const lz = (x - b.x) * b.si + (z - b.z) * b.co; return b.topo + b.agua * Math.max(0, 1 - Math.abs(lz) / b.hd); }
-  piso(x, z, y, degrau = .45) { let m = 0; for (const b of this.blocos) { if (b.anda || b.topo === Infinity) continue; const dx = x - b.x, dz = z - b.z; if (dx * dx + dz * dz > (b.R + .2) ** 2 || Math.abs(dx * b.co - dz * b.si) > b.hw + .13 || Math.abs(dx * b.si + dz * b.co) > b.hd + .13) continue; const t = this.altura(b, x, z); if (t <= y + degrau && t > m) m = t; } return m; }
+  piso(x, z, y, degrau = .45) { let m = 0; for (const b of this.blocos) { if (b.off || b.anda || b.topo === Infinity) continue; const dx = x - b.x, dz = z - b.z; if (dx * dx + dz * dz > (b.R + .2) ** 2 || Math.abs(dx * b.co - dz * b.si) > b.hw + .13 || Math.abs(dx * b.si + dz * b.co) > b.hd + .13) continue; const t = this.altura(b, x, z); if (t <= y + degrau && t > m) m = t; } return m; }
   /* tira p de dentro dos sólidos; devolve no que bateu, para subir na beirada */
   empurra(p, r = RAIO) { let bateu = null; const y = p.y || 0;
-    for (let v = 0; v < 2; v++) for (const b of this.blocos) { const dx = p.x - b.x, dz = p.z - b.z; if (dx * dx + dz * dz > (b.R + r) ** 2 || b.anda || b.y0 >= y + 1.25 || (b.topo === Infinity && y >= b.h) || (b.topo !== Infinity && !b.agua && b.topo <= y + .35)) continue;
+    for (let v = 0; v < 2; v++) for (const b of this.blocos) { if (b.off) continue; const dx = p.x - b.x, dz = p.z - b.z; if (dx * dx + dz * dz > (b.R + r) ** 2 || b.anda || b.y0 >= y + 1.25 || (b.topo === Infinity && y >= b.h) || (b.topo !== Infinity && !b.agua && b.topo <= y + .35)) continue;
       let lx = dx * b.co - dz * b.si, lz = dx * b.si + dz * b.co; const qx = Math.max(-b.hw, Math.min(b.hw, lx)), qz = Math.max(-b.hd, Math.min(b.hd, lz)), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez); if (d >= r) continue; const wx = b.x + qx * b.co + qz * b.si, wz = b.z - qx * b.si + qz * b.co, tp = this.altura(b, wx, wz); if (b.agua && tp <= y + .4) continue; if (!bateu || tp < bateu.topo) bateu = { topo: tp, x: wx, z: wz };
       if (d < 1e-5) { const fx = b.hw - Math.abs(lx), fz = b.hd - Math.abs(lz); if (fx < fz) lx = Math.sign(lx || 1) * (b.hw + r); else lz = Math.sign(lz || 1) * (b.hd + r); } else { lx = qx + ex / d * r; lz = qz + ez / d * r; }
       p.x = b.x + lx * b.co + lz * b.si; p.z = b.z - lx * b.si + lz * b.co; }
@@ -81,7 +97,7 @@ export class Arena {
   /* 1 = livre; menor = onde bateu. modo: 'ver' (folha e lençol tampam), 'cam', 'tinta' (bate em tudo que é duro) */
   raio(ax, ay, az, bx, by, bz, modo = 'tinta') {
     let menor = 1; const vx = bx - ax, vz = bz - az, mx = (ax + bx) / 2, mz = (az + bz) / 2, L = Math.hypot(vx, vz) / 2;
-    for (const b of this.blocos) { const ex = mx - b.x, ez = mz - b.z, q = b.R + L; if (ex * ex + ez * ez > q * q || b.anda && modo !== 'ver' || b.ve && modo !== 'tinta') continue;
+    for (const b of this.blocos) { if (b.off) continue; const ex = mx - b.x, ez = mz - b.z, q = b.R + L; if (ex * ex + ez * ez > q * q || b.anda && modo !== 'ver' || b.ve && modo !== 'tinta') continue;
       const dx = ax - b.x, dz = az - b.z, o0 = dx * b.co - dz * b.si, o2 = dx * b.si + dz * b.co, v0 = vx * b.co - vz * b.si, v2 = vx * b.si + vz * b.co, v1 = by - ay; let t0 = 0, t1 = menor;
       const e = (o, v, a, c) => { if (Math.abs(v) < 1e-9) return o >= a && o <= c; let p = (a - o) / v, k = (c - o) / v; if (p > k) { const w = p; p = k; k = w; } if (p > t0) t0 = p; if (k < t1) t1 = k; return t0 <= t1; };
       if (e(o0, v0, -b.hw, b.hw) && e(ay, v1, b.y0, b.h + (modo === 'cam' ? .3 : 0)) && e(o2, v2, -b.hd, b.hd) && t0 < menor) menor = t0; }

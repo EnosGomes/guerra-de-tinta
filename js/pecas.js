@@ -47,7 +47,7 @@ function parede(m, k, cor, faixa, W, z, s, H, vaos) {
   const T = .2, peca = (a, b, y0, y1) => { if (b - a < .02) return; m.caixa(cor, (a + b) / 2, (y0 + y1) / 2, z, b - a, y1 - y0, T); if (!y0) m.caixa(faixa, (a + b) / 2, .3, z, b - a + .02, .6, T + .1); k.bloco({ x: (a + b) / 2, z, w: b - a, d: T, y0, h: y1 }); }; let x = -W;
   for (const v of vaos.sort((a, b) => a.x - b.x)) { const a = v.x - v.w / 2, b = v.x + v.w / 2; peca(x, a, 0, H); if (v.de) peca(a, b, 0, v.de); peca(a, b, v.ate, H); x = b;
     for (const q of [a, b]) m.caixa(faixa, q, (v.de + v.ate) / 2, z, .1, v.ate - v.de, T + .08); m.caixa(faixa, v.x, v.ate, z, v.w + .15, .12, T + .1);
-    if (v.de) { m.caixa(faixa, v.x, v.de + .02, z + s * .06, v.w + .25, .09, T + .22); for (const q of [-1, 1]) { m.caixa(v.cor, v.x + q * (v.w / 2 + .3), (v.de + v.ate) / 2, z + s * .16, .5, v.ate - v.de, .06); for (let l = 0; l < 5; l++) m.caixa(faixa, v.x + q * (v.w / 2 + .3), v.de + .18 + l * .24, z + s * .2, .38, .05, .03); } } }
+    if (v.de) { m.caixa(faixa, v.x, v.de + .02, z + s * .06, v.w + .25, .09, T + .22); if (k.janela) k.janela({ x: v.x, z, s, w: v.w, de: v.de, ate: v.ate, cor: v.cor, faixa }); else for (const q of [-1, 1]) { m.caixa(v.cor, v.x + q * (v.w / 2 + .3), (v.de + v.ate) / 2, z + s * .16, .5, v.ate - v.de, .06); for (let l = 0; l < 5; l++) m.caixa(faixa, v.x + q * (v.w / 2 + .3), v.de + .18 + l * .24, z + s * .2, .38, .05, .03); } } }
   peca(x, W, 0, H);
 }
 
