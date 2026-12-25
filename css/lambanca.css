@@ -108,3 +108,6 @@ body:is([data-n="2"],[data-n="3"],[data-n="4"]) .time{width:128px}
 @media(max-height:520px){#lojaPainel{gap:6px;padding-top:10px}.lojaTopo h2{font-size:30px}#abas button{min-height:38px;font-size:18px}.lojaPe{min-height:52px;padding-top:6px}.lojaPe p{font-size:13px}#lojaAcao{min-height:44px;font-size:19px}.saldo{font-size:20px}}
 @media(max-width:560px){#menu .saldo{font-size:20px;padding:5px 10px 5px 6px}}
 @media(max-width:560px){#menu footer{flex-wrap:wrap;gap:7px}#menu footer:not(:has(#jogar[hidden])) #jogar{order:-1;flex:1 1 60%}#menu footer #voltarPasso{order:-2;flex:0 0 26%}#menu footer button{min-height:42px;padding:5px 8px}#menu footer #jogar{min-height:50px}}
+
+/* volta ao portal Tito Games (só no primeiro passo do menu) e versão contada pelo GitHub */
+#menu footer:not(:has(#jogar[hidden])) :is(#maisJogos,versao-tito),versao-tito:empty{display:none}#menu footer:has(#jogar[hidden]){flex-wrap:wrap}#menu footer versao-tito{align-self:center}@media(max-width:560px){#menu footer versao-tito{font-size:14px;padding:3px 10px}}#fimBts{flex-wrap:wrap;justify-content:center}
