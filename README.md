@@ -48,6 +48,9 @@ Depois abra `http://localhost:3000`. Outras pessoas na mesma rede entram com o I
 | `js/mapas/` | Os mapas. A explicação do formato está em `rua-27.js` |
 | `js/controles.js` | Teclas, controle e toque |
 | `js/pads.js` | Achar os controles de videogame e ensinar os botões |
+| `js/replay.js` | A fita dos últimos segundos, a melhor jogada e a câmera lenta |
+| `js/celular.js`, `controle.html` | Celular como controle por QR code, até 4 (só no site publicado, com https) |
+| `js/tito.js` | O botão do Tito Games em todas as telas |
 | `js/modos.js` | Nomes e frases das guerras de tinta, água e neve |
 | `js/online/` | Telas do online, conexão e movimento em rede |
 | `servidor/salas.js` | Salas, senha, prontos, anfitrião, ping e tempos de fechamento |
@@ -56,4 +59,11 @@ Depois abra `http://localhost:3000`. Outras pessoas na mesma rede entram com o I
 
 As moedas e compras ficam salvas no navegador de cada pessoa.
 
-A pasta `lib` traz o three.js 0.160.0 (licença MIT, em `lib/three-LICENSE.txt`).
+## Zoação, noite e replay
+
+- Zoar: `ZOA`, em `js/turma.js`, tem quanto dura a raiva dos bots, a distância e a chance de um bot zoar. As frases ficam em `FRASES`, em `js/jogo.js`.
+- Modo escuro: muda as telas (cores no começo do `css/lambanca.css`) e a brincadeira vira noite (`NOITE`, em `js/jogo.js`).
+- Replay: passa a melhor jogada no fim. Dá para desligar na pausa ou nas Opções.
+- Mudou algo em `js/online/rede.js`? Aumente a `VERSAO`, para ninguém jogar com a página velha.
+
+A pasta `lib` traz o three.js 0.160.0, o PeerJS e o gerador de QR code, todos com licença MIT (`lib/LICENCAS.txt`).

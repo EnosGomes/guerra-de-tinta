@@ -14,7 +14,7 @@ const http = createServer((q, r) => {
   const u = (() => { try { return decodeURIComponent(q.url.split('?')[0]); } catch { return '/'; } })();
   if (u === '/saude') { r.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); return r.end(JSON.stringify({ online: true, salas: salas.size, pessoas: pessoas.size })); }
   if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405); return r.end(); }
-  const c = normalize(u === '/' ? 'index.html' : u.slice(1)); if (c !== 'index.html' && !PASTAS.includes(c.split(sep)[0]) || c.includes('..') || c.includes('\0')) { r.writeHead(404); return r.end('Não encontrado'); }
+  const c = normalize(u === '/' ? 'index.html' : u.slice(1)); if (c !== 'index.html' && c !== 'controle.html' && !PASTAS.includes(c.split(sep)[0]) || c.includes('..') || c.includes('\0')) { r.writeHead(404); return r.end('Não encontrado'); }
   const f = join(RAIZ, c); let s; try { s = statSync(f); if (!s.isFile()) throw 0; } catch { r.writeHead(404); return r.end('Não encontrado'); }
   const e = extname(f), tag = `"${s.size.toString(36)}-${s.mtimeMs.toString(36)}"`, h = { 'content-type': TIPO[e] || 'application/octet-stream', etag: tag, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' };
   if (q.headers['if-none-match'] === tag) { r.writeHead(304, h); return r.end(); }

@@ -9,6 +9,7 @@ const TORSO = new THREE.LatheGeometry([[.17, -.05], [.196, -.055], [.198, -.02],
 const pivo = (pai, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); pai.add(g); return g; }, esc = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
 const PI2 = Math.PI * 2, SORRI = new THREE.TorusGeometry(.066, .011, 8, 16, 2.3).rotateZ(Math.PI + .42);
 
+const LINGUA = new THREE.SphereGeometry(1, 14, 10), LING = new THREE.MeshStandardMaterial({ color: '#ff6f91', roughness: .45, envMapIntensity: .5 }); LING.userData.fica = true;
 const c0 = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
 export class Boneco {
   constructor(d, time, mat, roupa) {
@@ -20,6 +21,7 @@ export class Boneco {
       const j = pivo(p, s * .037, -.285, 0); por(j, m => { m.tp(tpM); m.cil(mg, 0, -.07, 0, .035 * gr, .14, .043 * gr); m.tp('pele'); m.bola(d.pele, 0, -.175, .005, .042, .056, .034, 2); m.bola(d.pele, -s * .036, -.16, .018, .016, .032, .016); for (let i = 0; i < 4; i++) m.bola(d.pele, s * .008, -.222 + Math.abs(i - 1.5) * .006, -.03 + i * .02, .013, .028, .011); if (d.num % 2) { m.tp('pano').cil(c.clara, 0, -.135, 0, .042, .022, .042); } }); p.j = j; return p; });
     this.pe = [-1, 1].map(s => { const p = pivo(q, s * .095, -.02, 0); por(p, m => { m.tp('pano'); m.cil(c.short, 0, -.085, 0, .1, .17, .088); m.cil(c.escura, 0, -.163, 0, .102, .02, .102); m.caixa(c.escura, s * .092, -.08, 0, .012, .15, .05); m.tp(tpM); m.cil(cl, 0, -.2, 0, .055 * (F ? 1.3 : 1), .1, .062 * (F ? 1.3 : 1)); m.bola(cl, 0, -.245, .008, .057 * (F ? 1.25 : 1), .057, .057 * (F ? 1.25 : 1), 2); });
       const j = pivo(p, 0, -.245, 0); por(j, m => { if (F) { m.tp('pano'); m.cil(cl, 0, -.12, -.004, .066, .24, .07); return; } m.tp('pele'); m.cil(d.pele, 0, -.12, -.004, .038, .24, .054); m.bola(d.pele, 0, -.1, -.022, .043, .085, .04, 2); m.bola(d.pele, 0, -.245, -.012, .042, .04, .048, 2); m.bola(d.pele, 0, -.262, .055, .047, .032, .085, 2); for (let i = 0; i < 5; i++) m.bola(d.pele, s * (-.032 + i * .016), -.272, .13 - i * .008, .012 - i * .001, .012, .017); m.tp('liso'); m.bola(c.chinelo, 0, -.29, .035, .062, .016, .125, 2); m.bola('#f4efe2', 0, -.301, .035, .064, .012, .128, 2); m.tubo(c.chinelo, [[-.05, -.28, .01], [-.022, -.234, .062], [0, -.262, .108]], .0085); m.tubo(c.chinelo, [[.05, -.28, .01], [.022, -.234, .062], [0, -.262, .108]], .0085); }); p.j = j; return p; });
+    this.lingua = pivo(cab, 0, .118, .212); { const l = new THREE.Mesh(LINGUA, LING); l.userData.fica = true; l.position.set(0, -.034, .012); l.scale.set(.036, .056, .02); this.lingua.add(l); } this.lingua.visible = false; this.zoa = 0;
     this.tronco = tr; this.t = Math.random() * 9; this.pose = 'pe'; this.v = 0; this.golpe = 0; this.mira = 0; this.baixo = false;
   }
   rosto(m, d, c) {
@@ -68,6 +70,9 @@ export class Boneco {
     else if (po === 'peixinho') { const m = this.v > .3 ? s * .16 : s * .04; y = .19; incl = 1.44; cab = -.75; B = [-2.75 + m, -2.75 - m]; Bz = [.12, .12]; A = [-.1, -.1]; P = [.05 + m, .05 - m]; J = [.22 - m, .22 + m]; gx = m; }
     else if (po === 'ar') { B = [-1.22, -1.3]; Bz = [-.42, -.2]; A = [-.5, -.25]; P = [-.7, .35]; J = [1, .7]; }
     else if (po === 'plana') { y = .62; incl = .95; cab = -.55; B = [-1.75, -1.8]; Bz = [-.3, -.12]; A = [-.35, -.2]; P = [.25 + s * .05, .1 - s * .05]; J = [.3, .45]; gx = 0; }
+    const zo = this.zoa > 0; this.lingua.visible = zo;
+    if (zo) { const r = this.zoa * 9, w = Math.sin(r); y = .56 + Math.abs(w) * .07; incl = .14; gx = Math.sin(r / 2) * .3; cab = -.1; P = [-.25 - w * .35, -.25 + w * .35]; J = [.4 + w * .4, .4 - w * .4]; this.lingua.rotation.z = Math.sin(r * 2) * .5;
+      if (Math.floor(this.zoa / 1.7 + this.d.num) % 2) { /* não me pega: mão na cintura e o braço dizendo que não */ B = [-.35, -2.3]; Bz = [.8, .3 + Math.sin(r * 1.4) * .42]; A = [-1.6, -.45]; } else { /* lero-lero: mãos do lado da cabeça, abanando */ B = [-2.4, -2.4]; Bz = [.72 + Math.sin(r * 1.6) * .2, .72 - Math.sin(r * 1.6) * .2]; A = [-1.1, -1.1]; } }
     if (this.baixo && po !== 'junta' && po !== 'molda') { const m = this.v > .3 ? s * .3 : 0; y = .37; incl += .2; P = [-1.35 + m, -1.35 - m]; J = [1.35 - m * .5, 1.35 + m * .5]; }
     const k = Math.min(1, dt * (this.golpe > 0 && (po === 'lanca' || po === 'abraca') || po === 'empurrao' ? 30 : 16)), L = (o, p, v) => { o[p] += (v - o[p]) * k; };
     L(this.q.position, 'y', y); L(this.q.rotation, 'x', incl); L(this.q.rotation, 'y', gx); L(this.cab.rotation, 'x', cab - incl * .6); L(this.cab.rotation, 'y', -gx * .8); L(b0.rotation, 'x', B[0]); L(b1.rotation, 'x', B[1]); L(b0.rotation, 'z', -Bz[0]); L(b1.rotation, 'z', Bz[1]); L(b0.j.rotation, 'x', A[0]); L(b1.j.rotation, 'x', A[1]);

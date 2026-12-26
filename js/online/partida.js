@@ -12,6 +12,7 @@ export class JogoRemoto extends Jogo {
   gota(e, o) { if (!this.mudo) super.gota(e, o); }
   joga(e) { e.golpe = .32; this.ev.joga?.(e); }
   nasce(e, c) { const v = this.ev; this.ev = NADA; super.nasce(e, c); this.ev = v; }
+  provoca() {}
   voa(dt) { const v = this.ev; this.ev = { bate: v.bate }; super.voa(dt); this.ev = v; }
   empurraBola(e, dt) { if (this.mudo) return; const f = Math.atan2(e.mirar.x - e.x, e.mirar.z - e.z); if (e.mega) e.mf = (e.mf ?? f) + giro(e.mf ?? f, f) * min(1, dt * 7); else e.mf = f; }
 
@@ -34,7 +35,7 @@ export class JogoRemoto extends Jogo {
     const n = performance.now(); if (this.envio.length && (n - this.tEnvio > 30 || this.envio.length > 6)) { while (this.envio.length) this.manda(mandaComandos(this.envio.splice(0, 30))); this.tEnvio = n; } }
 
   passo(dt) { this.t0 += dt; const o = this.off, k = exp(-dt * 11); o.x *= k; o.y *= k; o.z *= k; if (this.dif === undefined) return; const Q = this.quadros, agora = performance.now() - this.dif, t = agora - ATRASO; while (Q.length > 2 && Q[1].t <= t) Q.shift(); const a = Q[0], b = Q[1] || a; if (!a) return; const f = b === a ? 0 : max(0, min(1, (t - a.t) / (b.t - a.t))), extra = b === a ? min(.12, max(0, (t - a.t) / 1000)) : 0, novo = Q[Q.length - 1], eu = this.eu;
-    for (const e of this.gente) { const p = a.e[e.id], q = b.e[e.id]; if (!p || !q || e === eu) continue; const longe = hypot(p.x - q.x, p.z - q.z) > 3.5, w = longe ? (f > .5 ? 1 : 0) : f, c = w < .5 ? p : q; e.vx = lerp(p.vx, q.vx, w); e.vy = lerp(p.vy, q.vy, w); e.vz = lerp(p.vz, q.vz, w); e.x = lerp(p.x, q.x, w) + e.vx * extra; e.y = lerp(p.y, q.y, w); e.z = lerp(p.z, q.z, w) + e.vz * extra; e.r = p.r + giro(p.r, q.r) * w; for (const [i, n] of [[0, 'x'], [1, 'y'], [2, 'z']]) e.mirar[n] = lerp(p.mira[i], q.mira[i], w); Object.assign(e, c.m); for (const n of ['hp', 'tq', 'morto', 'gelo', 'inv', 'golpe', 'carga', 'voo', 'molhado', 'nevado']) e[n] = c[n]; e.seg = c.seg; e.inp.tiro = c.tiro; e.sujo = 0; if (e.arma === 'rodo' && c.tiro && e.chao && hypot(e.vx, e.vz) > 1 && !(e.morto > 0)) this.ev.rodo?.(e); }
+    for (const e of this.gente) { const p = a.e[e.id], q = b.e[e.id]; if (e.raiva > 0) e.raiva -= dt; if (!p || !q || e === eu) continue; const longe = hypot(p.x - q.x, p.z - q.z) > 3.5, w = longe ? (f > .5 ? 1 : 0) : f, c = w < .5 ? p : q; e.vx = lerp(p.vx, q.vx, w); e.vy = lerp(p.vy, q.vy, w); e.vz = lerp(p.vz, q.vz, w); e.x = lerp(p.x, q.x, w) + e.vx * extra; e.y = lerp(p.y, q.y, w); e.z = lerp(p.z, q.z, w) + e.vz * extra; e.r = p.r + giro(p.r, q.r) * w; for (const [i, n] of [[0, 'x'], [1, 'y'], [2, 'z']]) e.mirar[n] = lerp(p.mira[i], q.mira[i], w); Object.assign(e, c.m); for (const n of ['hp', 'tq', 'morto', 'gelo', 'inv', 'golpe', 'carga', 'voo', 'molhado', 'nevado', 'zoa']) e[n] = c[n]; e.seg = c.seg; e.inp.tiro = c.tiro; e.sujo = 0; if (e.arma === 'rodo' && c.tiro && e.chao && hypot(e.vx, e.vz) > 1 && !(e.morto > 0)) this.ev.rodo?.(e); }
     /* tiros dos outros, na hora em que aparecem na mão deles */
     if (this.voando.length) this.voando = this.voando.filter(g => { if (g.em > t) return true; const e = this.gente[g.dono]; if (!e || t - g.em > 350) return false; if (g.jato) e.jn = g.n; super.gota(e, { x: g.x, y: g.y, z: g.z, vx: g.vx, vy: g.vy, vz: g.vz, reto: g.reto, tam: g.tam, g: g.g, jato: g.jato, n: g.n, gelo: g.gelo, explode: g.explode ? { r: 1 } : undefined, pinga: 0 }); if (g.novo && !g.gelo && !(e.tTiro > this.t0)) { e.tTiro = this.t0 + .05; this.ev.tiro?.(e); } return false; });
     /* bombas */
@@ -46,7 +47,7 @@ export class JogoRemoto extends Jogo {
 
   /* ---- avisos: quem levou banho, porta que abriu, coração que apareceu ---- */
   aviso([k, ...a]) { const G = this.gente, ev = this.ev, e = G[a[0]], o = G[a[1]], eu = this.eu; switch (k) {
-    case 'cura': case 'cabeca': case 'assist': case 'congela': case 'banho': if (k === 'congela' && e === eu) e.gelo = max(e.gelo, .9); return ev[k]?.(e, o); case 'acerta': return ev.acerta?.(e, o, a[2]); case 'escudo': return ev.escudo?.(e); case 'nasce': return ev.nasce?.(e, false);
+    case 'cura': case 'cabeca': case 'assist': case 'congela': case 'banho': if (k === 'congela' && e === eu) e.gelo = max(e.gelo, .9); return ev[k]?.(e, o); case 'acerta': return ev.acerta?.(e, o, a[2]); case 'escudo': return ev.escudo?.(e); case 'raiva': e.raiva = 2.4; return ev.raiva?.(e); case 'nasce': return ev.nasce?.(e, false);
     case 'gelo': return ev.gelo?.(a[0], a[1], a[2]); case 'estoura': return ev.estoura?.(a[0], a[1], a[2], G[a[3]]); case 'quica': return ev.quica?.({ x: a[0], z: a[1] });
     case 'porta': { const p = this.a.portas[a[0]]; if (p && p.aberta !== !!a[1]) { this.a.poePorta(p, !!a[1]); ev.porta?.(p); } return; }
     case 'coracao': { const c = this.coracoes[a[1]]; if (c) { c.t = 1; ev.coracao?.(e, c); } return; } case 'coracaoVem': { const c = this.coracoes[a[0]]; if (c) { c.x = a[1]; c.z = a[2]; c.t = 0; } return; }

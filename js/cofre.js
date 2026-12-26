@@ -10,7 +10,7 @@ const limpo = c => ({ ganho: Number.isFinite(c?.ganho) ? Math.max(PRESENTE, Math
 /* junta duas cópias sem perder nada: o maior ganho e todas as compras; a roupa vestida é a mais recente */
 function junta(o) { const a = limpo(o), novo = a.quando > cofre.quando; cofre.ganho = Math.max(cofre.ganho, a.ganho); cofre.tem = [...new Set([...cofre.tem, ...a.tem])]; if (novo) { cofre.roupa = a.roupa; cofre.quando = a.quando; } }
 try { junta(JSON.parse(localStorage.getItem(LUGAR) || '{}')); } catch {}
-export const saldo = () => cofre.ganho - cofre.tem.reduce((s, i) => s + preco(i), 0), tem = id => !preco(id) || cofre.tem.includes(id);
+export const saldo = () => Math.max(0, cofre.ganho - cofre.tem.reduce((s, i) => s + preco(i), 0)), tem = id => !preco(id) || cofre.tem.includes(id);
 let doc = null, timer = 0; const copia = () => ({ ganho: cofre.ganho, tem: [...cofre.tem], roupa: JSON.parse(JSON.stringify(cofre.roupa)), quando: cofre.quando }), sobe = () => { clearTimeout(timer); timer = setTimeout(() => doc?.set(copia()).catch(() => {}), 700); };
 export function guardaCofre() { cofre.quando = Date.now(); try { localStorage.setItem(LUGAR, JSON.stringify(copia())); } catch {} if (doc) sobe(); }
 export const ganha = n => { cofre.ganho += Math.max(0, Math.round(n)); guardaCofre(); };
