@@ -20,7 +20,7 @@ export class Arena extends Chao {
     semear(1234); this.mapa = mapa; [this.W, this.D] = mapa.tamanho; this.blocos = []; this.pulos = []; this.toneis = []; this.grupo = new THREE.Group(); cena.add(this.grupo);
     const geral = new Molde(), copas = []; for (const q of mapa.pecas) this.por(geral, q, copas);
     for (const c of mapa.chao) if (c[0] === 'agua') this.blocos.push(bl(c[1], c[2], c[3] * .82, c[4] * .82, 0, .1, false, true, { topo: Infinity }));
-    this.borda(geral, copas); geral.m.identity(); this.chao(geral, mat); const g = geral.malha(mat); this.grupo.add(g); this.fundo(mat, copas); this.folhas(copas, mat);
+    this.borda(geral, copas); geral.m.identity(); this.chao(geral, mat); const g = geral.malha(mat); this.grupo.add(g); this.fundo(mat, copas); this.folhas(copas, mat); this.poeMantas();
     this.mato(leve); this.malhaCaminho(); this.sorteiaPortas();
   }
   por(m, [nome, x, z, giro = 0, op = {}], copas) { const tonel = nome === 'tonel'; if (tonel && this.neve) nome = 'monteNeve';
@@ -28,7 +28,7 @@ export class Arena extends Chao {
     m.m.makeRotationY(rot).setPosition(x, 0, z); m.t = 0; m.fixo = false; if (nome === 'casa' || nome === 'muro' || nome === 'venda') m.tp('reboco', false); else if (JEITO[nome]) m.tp(JEITO[nome], nome === 'tijolos');
     f(m, op, { solta: nada, esconde: nada, porta: o => this.abertura(o, x, z, rot, false), janela: o => this.abertura(o, x, z, rot, true), copa: () => copas.push(nome === 'mangueira' ? [x, 4.9, z, 3, '#4f8f3c', '#f2a02c'] : [x, 4, z, 1.9, '#6fae4a', '#e6d256']),
       bloco: b => { const a = b.x || 0, c = b.z || 0; this.blocos.push(bl(x + a * co + c * si, z - a * si + c * co, b.w, b.d, rot, b.h, !!b.anda, !!b.ve, b)); } });
-    if (nome === 'pulaPula') this.pulos.push({ x, z }); if (tonel) this.toneis.push({ x, z }); if (nome === 'casa') this.casas.push({ x, z, co, si, hw: op.w / 2 - .12, hd: op.d / 2 - .12 }); m.fixo = false;
+    if (nome === 'pulaPula') this.pulos.push({ x, z }); if (tonel) this.toneis.push({ x, z }); if (nome === 'casa') this.casas.push({ x, z, co, si, rot, w: op.w, d: op.d, telhado: !!op.telhado, hw: op.w / 2 - .12, hd: op.d / 2 - .12 }); m.fixo = false;
   }
   /* porta (uma folha) ou janela (duas folhas) que gira de verdade e, fechada, barra gente e tinta */
   abertura(o, px, pz, rot, janela) {
@@ -40,7 +40,7 @@ export class Arena extends Chao {
       const [hx, hz] = poe(o.x + s * o.w / 2, o.z + (janela ? o.s * .13 : 0)); g.position.set(hx, y0 + .02, hz); g.rotation.y = rot; g.add(m.malha(this.matSolto)); this.grupo.add(g); folhas.push({ g, gira: janela ? s * o.s * 2.9 : 1.75 }); }
     this.portas.push({ x, z, rot, b, folhas, janela, aberta: true, v: 1, w: o.w });
   }
-  anima(dt) { for (const p of this.portas) { if (!p.mexe) continue; const a = p.aberta ? 1 : 0; p.v += (a - p.v) * Math.min(1, dt * 9); if (Math.abs(a - p.v) < .004) { p.v = a; p.mexe = false; } for (const f of p.folhas) f.g.rotation.y = p.rot + f.gira * p.v; } }
+  anima(dt) { this.animaNeve(dt); for (const p of this.portas) { if (!p.mexe) continue; const a = p.aberta ? 1 : 0; p.v += (a - p.v) * Math.min(1, dt * 9); if (Math.abs(a - p.v) < .004) { p.v = a; p.mexe = false; } for (const f of p.folhas) f.g.rotation.y = p.rot + f.gira * p.v; } }
   borda(m, copas) {
     const { W, D } = this, mato = this.mapa.fundo === 'mato'; let mk = 0;
     const fila = (x, z, w, r) => { m.m.makeRotationY(r).setPosition(x, 0, z); if (mato) { m.tp('madeira'); for (let i = 0; i <= w; i += 2) m.cil('#8c6239', i - w / 2, .6, 0, .09, 1.2, .08); for (const y of [.4, .75, 1.05]) m.caixa('#a87a4b', 0, y, 0, w, .07, .05); } else { m.tp('reboco'); m.caixa(['#d9b792', '#cfa07a', '#c9b48a', '#d8a890'][mk++ % 4], 0, 1.1, 0, w, 2.2, .3); m.tp('concreto').caixa('#9c6f52', 0, 2.24, 0, w, .12, .45); } };
@@ -66,6 +66,20 @@ export class Arena extends Chao {
     if (this.mapa.placa) { const [t, s, x, y, z, r, w] = this.mapa.placa, q = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 7), new THREE.MeshStandardMaterial({ map: letreiro(t, '#fff6e2', '#c4452f', w, w / 7, s), roughness: .7 })); q.position.set(x, y, z); q.rotation.y = r; this.grupo.add(q); }
   }
   /* copa de folhas viradas para fora, que balança com o vento */
+  /* mantas de neve: uma de cada lado do telhado; com pancada elas escorregam, caem e voltam a juntar */
+  poeMantas() { this.mantas = []; if (!this.neve) return; const M = new THREE.MeshStandardMaterial({ color: '#eaf1f9', roughness: .85, envMapIntensity: .55, side: THREE.DoubleSide });
+    this.casas.forEach((c, n) => { const g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.rot; this.grupo.add(g); this.mantas.push([0, 1].map(s => { const lado = new THREE.Group(); lado.rotation.y = s ? Math.PI : 0; g.add(lado); const inc = c.telhado ? Math.atan2(1.7, c.d / 2 + .55) : 0, L = c.telhado ? Math.hypot(1.7, c.d / 2 + .55) - .1 : s ? c.d / 2 : .62, w = c.w + (c.telhado ? .8 : .3), base = new THREE.Group(); if (c.telhado) { base.position.set(0, 4.82, .06); base.rotation.x = inc; } else base.position.set(0, s ? 3.19 : 4.06, s ? 0 : c.d / 2 - .53); lado.add(base); const m = new THREE.Mesh(manta(w, L, c.telhado ? .27 : s ? .24 : .2, n * 2 + s), M); m.castShadow = m.receiveShadow = true; base.add(m);
+      const monte = new THREE.Mesh(manta(w * .96, 1.5, .34, n * 2 + s + 50), M); monte.position.set(0, .02, c.d / 2 + .45); monte.receiveShadow = true; monte.visible = false; lado.add(monte); return { c, n, s, L, m, monte, inc, t: -1, treme: 0 }; })); }); }
+  derruba(n, s) { const a = this.mantas?.[n]?.[s]; if (a && a.t < 0) { a.t = 0; a.nua = a.caiu = false; } }
+  balanca(n, s) { const a = this.mantas?.[n]?.[s]; if (a && a.t < 0) a.treme = .35; }
+  limpaNeve() { for (const l of this.mantas || []) for (const a of l) { if (a.t >= 0) this.aoCair?.descobre(a.c, a.s, false); a.t = -1; a.treme = 0; a.m.position.set(0, 0, 0); a.m.rotation.x = 0; a.m.scale.setScalar(1); a.m.visible = true; a.monte.visible = false; } }
+  /* entrou no meio: telhados que já estão descobertos */
+  poeNeve(l) { this.limpaNeve(); for (const [n, s, t] of l) { const a = this.mantas?.[n]?.[s]; if (!a) continue; a.t = t; a.caiu = t > .7; a.nua = t < 17 && t > .3; if (a.nua) this.aoCair?.descobre(a.c, s, true); } }
+  animaNeve(dt) { for (const l of this.mantas || []) for (const a of l) { const { m, monte, c } = a; if (a.treme > 0) { a.treme -= dt; m.position.set(Math.sin(a.treme * 70) * .035, 0, (.35 - Math.max(0, a.treme)) * .16); } if (a.t < 0) continue; a.t += dt; const t = a.t, f = this.aoCair;
+      if (t < 1.1) { const q = Math.max(0, t - .1), z = 11 * q * q, solta = Math.max(0, z - a.L * .45); m.position.set(0, 0, Math.min(z, a.L * 1.1)); m.rotation.x = Math.min(1.1, solta * .5); if (solta > 0) { m.position.y -= solta * 1.5; m.scale.set(1, 1, Math.max(.05, 1 - solta * .16)); } if (z > .3 && !a.nua) { a.nua = true; f?.descobre(c, a.s, true); } if (f && Math.random() < dt * 55) f.po(...this.beirada(c, a.s, 3.1), 3); if (t > .6 && !a.caiu) { a.caiu = true; monte.visible = true; for (let i = 0; i < 26; i++) f?.po(...this.beirada(c, a.s, Math.random() * 1.6), 3); f?.baque(c, a.s); } }
+      else m.visible = t > 17; if (a.caiu) { const q = Math.min(1, (t - .6) * 7) * Math.max(0, 1 - Math.max(0, t - 7) / 9); monte.scale.set(1, Math.max(.01, q), 1); monte.visible = q > .01; }
+      if (t > 17) { const q = Math.min(1, (t - 17) / 7); m.position.set(0, 0, 0); m.rotation.x = 0; m.scale.set(1, Math.max(.02, q), 1); if (a.nua) { a.nua = false; f?.descobre(c, a.s, false); } if (q >= 1) a.t = -1; } } }
+  beirada(c, s, y) { const lx = (Math.random() - .5) * c.w, lz = (c.d / 2 + .5 + Math.random() * .8) * (s ? -1 : 1); return [c.x + lx * c.co + lz * c.si, y, c.z - lx * c.si + lz * c.co]; }
   folhas(copas, mat) {
     const tr = new Molde(), p = [], n = [], u = [], c = [], cor = new THREE.Color(), v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
     for (const [x, y, z, r, tom, fruta, longe] of copas) { if (longe) { tr.tp('madeira').cil('#7a5538', x, y / 2, z, .3, y, .2); }
@@ -83,3 +97,5 @@ export class Arena extends Chao {
   }
   fim() { this.grupo.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.grupo.removeFromParent(); }
 }
+/* placa de neve fofa: borda arredondada, por cima cheia de ondinhas, mais gorda na ponta de baixo */
+function manta(w, L, e, semente) { const nx = 30, nz = 12, P = [], I = [], o = semente * 3.7; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / nz, a = Math.min(u, 1 - u) * w, b = v * L, c = (1 - v) * L, r = q => Math.sqrt(1 - (1 - Math.min(1, q / .22)) ** 2), h = e * r(a) * Math.min(1, .35 + b * 2.5) * r(c) * (.8 + .25 * v + .13 * Math.sin(u * w * 2.1 + o) + .1 * Math.sin(v * L * 3 + u * w * 1.3 + o * 2)); P.push((u - .5) * w, h, v * L + r(a) * .1 * Math.sin(u * w * 3 + o) * v); if (i < nx && j < nz) { const k = j * (nx + 1) + i; I.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }

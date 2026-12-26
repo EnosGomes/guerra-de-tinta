@@ -56,20 +56,22 @@ export class Boneco {
     else if (po === 'arrasta') { const m = this.v > .15 ? s * .35 : 0; y = .4; incl = .95; cab = -.45; B = [-1.25, -1.25]; Bz = [-.16, -.16]; A = [-.1, -.1]; P = [-1.5 + m, -1.5 - m]; J = [1.35 - m * .6, 1.35 + m * .6]; }
     else if (po === 'susto') { y = .56; B = [-2.3, -2.3]; Bz = [.55, .55]; A = [-.5, -.5]; P = [-.25, .2]; J = [.4, .3]; cab = -.1; }
     else if (po === 'arma') { B = [-1.22, -1.3]; Bz = [-.42, -.2]; A = [-.5, -.25]; incl *= .5; gx = -.12; cab = this.mira * .5; }
-    else if (po === 'lanca') { const k = this.golpe > 0 ? 1 - this.golpe / .32 : -1; B = k < 0 ? [-1.25, -.5 - s * f * .5] : [-3 + k * 2.3, -.9 + k * .5]; Bz = [k < 0 ? -.3 : .1, .15]; A = [k < 0 ? -.75 : -.9 * (1 - k), -.6]; incl = incl * .6 + (k < 0 ? 0 : k * .28); gx = k < 0 ? -.1 : -.55 + k * 1.1; cab = this.mira * .4; }
-    else if (po === 'abraca') { const k = this.golpe > 0 ? 1 - this.golpe / .32 : -1; B = k < 0 ? [-1.25, -1.25] : [-2.7 + k * 1.7, -2.7 + k * 1.7]; Bz = [-.05, -.05]; A = [-.35, -.35]; incl *= .6; }
-    else if (po === 'junta') { y = .36; incl = .75; cab = -.4; const m = Math.sin(performance.now() * .014) * .35; B = [-1.15 + m, -1.15 - m]; Bz = [-.2, -.2]; A = [-.3, -.3]; P = [-1.35, -1.2]; J = [1.75, 1.7]; }
-    else if (po === 'empurra') { incl = .5; y = .54; B = [-1.75 + s * .12, -1.75 - s * .12]; Bz = [-.05, -.05]; A = [-.12, -.12]; cab = -.25; }
+    else if (po === 'lanca') { const k = this.golpe > 0 ? 1 - this.golpe / .34 : -1, r = Math.max(0, (k - .4) / .6); B = k < 0 ? [-1.25, -.5 - s * f * .5] : [-3.05 + r * 2.5, -1.3 + r * 1.1]; Bz = [k < 0 ? -.3 : .1, .15]; A = [k < 0 ? -.75 : -1.25 * (1 - r), -.6]; incl = incl * .6 + (k < 0 ? 0 : -.14 + r * .5); gx = k < 0 ? -.1 : -.6 + r * 1.2; cab = this.mira * .4; }
+    else if (po === 'abraca') { const k = this.golpe > 0 ? 1 - this.golpe / .34 : -1, r = Math.max(0, (k - .4) / .6); B = k < 0 ? [-1.25, -1.25] : [-2.85 + r * 2, -2.85 + r * 2]; if (k >= 0) incl = -.1 + r * .5; Bz = [-.05, -.05]; A = [-.35, -.35]; incl *= .6; }
+    else if (po === 'junta') { /* desce, puxa a neve do chão com a mão e sobe apertando a bola */ const k = this.pega || 0, d = Math.sin(Math.min(1, k / .55) * Math.PI), q = Math.max(0, (k - .5) / .5), m = Math.sin(performance.now() * .03) * .16 * q; y = .3 + q * .12; incl = 1.02 - q * .62; cab = -.3 + q * .25; B = [-(.55 + .75 * Math.min(1, k / .5)) * (1 - q) - q * 1.45 + m, -.6 - q * .75 - m]; Bz = [.08 * (1 - q) - q * .3, .1 - q * .42]; A = [-.02 - q * .9, -.5 - q * .35]; P = [-1.5, -1.05]; J = [1.95, 1.7]; gx = (1 - q) * -.85; }
+    else if (po === 'molda') { /* agachado, as duas mãos rodeiam e batem na bola */ const m = performance.now() * .011, k = this.pega || 0; y = .3 + k * .08; incl = .98 - k * .35; cab = -.45; B = [-1.15 + Math.sin(m) * .3, -1.15 - Math.sin(m) * .3]; Bz = [-.25 + Math.cos(m) * .3 + k * .3, -.25 - Math.cos(m) * .3 + k * .3]; A = [-.35, -.35]; P = [-1.35, -1.2]; J = [1.75, 1.7]; gx = Math.sin(m * .6) * .22; }
+    else if (po === 'empurrao') { const k = Math.min(1, (this.pega || 0) * 1.6); y = .5 + k * .05; incl = .75 - k * .25; cab = -.3; B = [-1.1 - k * .75, -1.1 - k * .75]; Bz = [-.05, -.05]; A = [-1.1 * (1 - k), -1.1 * (1 - k)]; P = [-.7 * k, .55 * k]; J = [.3, .5 * k]; }
+    else if (po === 'empurra') { const b = Math.max(0, 1 - (this.rB || .4)) * .5; incl = .5 + b; y = .54 - b * .28; if (b > .1) { P = P.map(v => v - b); J = J.map(v => v + b); } B = [-1.75 + b * .9 + s * .12, -1.75 + b * .9 - s * .12]; Bz = [-.05, -.05]; A = [-.12, -.12]; cab = -.25; }
     else if (po === 'rodo') { B = [-.95, -1.1]; Bz = [-.3, -.3]; A = [-.4, -.2]; incl = .16 + f * .16; gx = 0; }
     else if (po === 'estica') { B = [-1.5, -1.45]; Bz = [-.05, -.1]; A = [-.05, -1.5]; gx = .5; incl *= .4; }
     else if (po === 'balde') { B = [-.8, -.8]; Bz = [-.12, -.12]; A = [-.7, -.7]; }
     else if (po === 'peixinho') { const m = this.v > .3 ? s * .16 : s * .04; y = .19; incl = 1.44; cab = -.75; B = [-2.75 + m, -2.75 - m]; Bz = [.12, .12]; A = [-.1, -.1]; P = [.05 + m, .05 - m]; J = [.22 - m, .22 + m]; gx = m; }
     else if (po === 'ar') { B = [-1.22, -1.3]; Bz = [-.42, -.2]; A = [-.5, -.25]; P = [-.7, .35]; J = [1, .7]; }
     else if (po === 'plana') { y = .62; incl = .95; cab = -.55; B = [-1.75, -1.8]; Bz = [-.3, -.12]; A = [-.35, -.2]; P = [.25 + s * .05, .1 - s * .05]; J = [.3, .45]; gx = 0; }
-    if (this.baixo) { const m = this.v > .3 ? s * .3 : 0; y = .37; incl += .2; P = [-1.35 + m, -1.35 - m]; J = [1.35 - m * .5, 1.35 + m * .5]; }
-    const k = Math.min(1, dt * 16), L = (o, p, v) => { o[p] += (v - o[p]) * k; };
+    if (this.baixo && po !== 'junta' && po !== 'molda') { const m = this.v > .3 ? s * .3 : 0; y = .37; incl += .2; P = [-1.35 + m, -1.35 - m]; J = [1.35 - m * .5, 1.35 + m * .5]; }
+    const k = Math.min(1, dt * (this.golpe > 0 && (po === 'lanca' || po === 'abraca') || po === 'empurrao' ? 30 : 16)), L = (o, p, v) => { o[p] += (v - o[p]) * k; };
     L(this.q.position, 'y', y); L(this.q.rotation, 'x', incl); L(this.q.rotation, 'y', gx); L(this.cab.rotation, 'x', cab - incl * .6); L(this.cab.rotation, 'y', -gx * .8); L(b0.rotation, 'x', B[0]); L(b1.rotation, 'x', B[1]); L(b0.rotation, 'z', -Bz[0]); L(b1.rotation, 'z', Bz[1]); L(b0.j.rotation, 'x', A[0]); L(b1.j.rotation, 'x', A[1]);
-    if (this.golpe > 0) { const g = 1 - this.golpe / .32; b1.rotation.x = -3 + g * 2.2; b0.rotation.x = -2.6 + g * 1.8; b1.j.rotation.x = -.9 * (1 - g); this.q.rotation.y = .5 - g; }
+    if (this.golpe > 0 && !['lanca', 'abraca', 'junta', 'arma'].includes(po)) { const g = 1 - this.golpe / .32; b1.rotation.x = -3 + g * 2.2; b0.rotation.x = -2.6 + g * 1.8; b1.j.rotation.x = -.9 * (1 - g); this.q.rotation.y = .5 - g; }
     L(p0.rotation, 'x', P[0]); L(p1.rotation, 'x', P[1]); L(p0.j.rotation, 'x', J[0]); L(p1.j.rotation, 'x', J[1]);
   }
 }

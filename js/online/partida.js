@@ -1,6 +1,6 @@
 /* PARTIDA ONLINE no navegador. A própria criança anda na hora (previsão) e é conferida com o servidor;
    as outras aparecem 110 ms no passado, para o movimento sair liso mesmo com a internet variando. */
-import { Jogo, giro, SEGURA, BOLONA } from '../turma.js';
+import { Jogo, giro, SEGURA, BOLONA, longeBola } from '../turma.js';
 import { CAMPOS, Le, leComum, leMeu, comando, aplica, mandaComandos } from './rede.js';
 const { min, max, sin, cos, hypot, abs, exp, ceil, random } = Math, lerp = (a, b, t) => a + (b - a) * t, ATRASO = 110, NADA = {};
 export class JogoRemoto extends Jogo {
@@ -8,7 +8,7 @@ export class JogoRemoto extends Jogo {
     this.tinta = tinta; this.manda = manda; this.p = [0, 0, 0]; this.relogio = 0; this.quadros = []; this.chegou = []; this.voando = []; this.pend = []; this.envio = []; this.seq = 0; this.tEnvio = 0; this.off = { x: 0, y: 0, z: 0 }; this.posto = { x: 0, y: 0, z: 0 }; this.sobra = 0; this.acabou = false; this.aceita = false; }
   get eu() { return this.gente.find(e => e.humano); }
   /* aqui ninguém pinta, machuca ou congela: isso vem do servidor */
-  placar(q) { return this.p[q]; } pinta() {} machuca() {} explode() {} esfria() {} rola() {} pavios() {}
+  placar(q) { return this.p[q]; } pinta() {} machuca() {} explode() {} esfria() {} rola() {} pavios() {} abala() {} cai() {}
   gota(e, o) { if (!this.mudo) super.gota(e, o); }
   joga(e) { e.golpe = .32; this.ev.joga?.(e); }
   nasce(e, c) { const v = this.ev; this.ev = NADA; super.nasce(e, c); this.ev = v; }
@@ -41,7 +41,7 @@ export class JogoRemoto extends Jogo {
     this.bombas = a.bombas.map(p => { const q = b.bombas.find(x => x.n === p.n) || p, v = this.bombas.find(x => x.n === p.n) || { n: p.n, dono: this.gente[p.dono], eq: this.gente[p.dono].eq, t: p.t }, antes = v.t; v.x = lerp(p.x, q.x, f); v.y = lerp(p.y, q.y, f); v.z = lerp(p.z, q.z, f); v.t = lerp(p.t, q.t, f); if (ceil(antes) !== ceil(v.t) || v.t < .6 && random() < dt * 9) this.ev.bipe?.(v); return v; });
     /* bolonas: a minha vai colada em mim; as outras seguem o servidor */
     for (const e of this.gente) { e.mega = null; e.preso = null; } const lista = novo.megas.map(n => { const meu = n.dono === eu?.id; return meu ? [n, n, 0] : (p => { const p1 = a.megas.find(x => x.n === n.n), q1 = b.megas.find(x => x.n === n.n); return p1 && q1 ? [p1, q1, f] : q1 ? [q1, q1, 0] : null; })(); }).filter(Boolean);
-    this.megas = lista.map(([p, q, w]) => { const dono = this.gente[p.dono], v = this.megas.find(x => x.n === p.n) || { n: p.n, dono, eq: dono.eq, x: p.x, y: p.y, z: p.z, r: p.r, gx: 0, gz: 1, gira: 0 }, x0 = v.x, z0 = v.z; v.livre = q.livre; v.r = lerp(v.r, lerp(p.r, q.r, w), min(1, dt * 14)); v.d = max(0, (v.r - BOLONA.nasce - .12) / BOLONA.cresce); let x = lerp(p.x, q.x, w), y = lerp(p.y, q.y, w), z = lerp(p.z, q.z, w); if (dono === eu) { if (!v.livre) { const mf = eu.mf ?? eu.r; x = eu.x + sin(mf) * (v.r + .3); z = eu.z + cos(mf) * (v.r + .3); } else { const s = min(.25, (agora - novo.t) / 1000 + .05), u = BOLONA.solta; x = lerp(v.x + p.gx * u * dt, p.x + p.gx * u * s, min(1, dt * 6)); z = lerp(v.z + p.gz * u * dt, p.z + p.gz * u * s, min(1, dt * 6)); y = lerp(v.y, p.y, min(1, dt * 12)); } } v.x = x; v.y = y; v.z = z; const m = hypot(x - x0, z - z0); if (m > .0005) { v.gx = (x - x0) / m; v.gz = (z - z0) / m; v.gira += m / v.r; } if (!v.livre) dono.mega = v; v.dentro = q.dentro.map(i => this.gente[i]); v.dentro.forEach((o, i) => { o.preso = v; o.anP = i * 2.2 + .6; o.x = v.x; o.z = v.z; o.y = max(0, v.y + v.r - .6); o.vx = o.vz = 0; }); return v; });
+    this.megas = lista.map(([p, q, w]) => { const dono = this.gente[p.dono], v = this.megas.find(x => x.n === p.n) || { n: p.n, dono, eq: dono.eq, x: p.x, y: p.y, z: p.z, r: p.r, gx: 0, gz: 1, gira: 0 }, x0 = v.x, z0 = v.z; v.livre = q.livre; v.r = lerp(v.r, lerp(p.r, q.r, w), min(1, dt * 14)); v.d = max(0, (q.r - BOLONA.nasce) / BOLONA.cresce); v.v = q.v; v.t = q.faz ? BOLONA.faz * max(0, min(.99, (v.r - .07) / (BOLONA.nasce - .07))) : BOLONA.faz + 1; let x = lerp(p.x, q.x, w), y = lerp(p.y, q.y, w), z = lerp(p.z, q.z, w); if (dono === eu) { if (!v.livre) { const mf = eu.mf ?? eu.r; x = eu.x + sin(mf) * longeBola(v); z = eu.z + cos(mf) * longeBola(v); } else { const s = min(.25, (agora - novo.t) / 1000 + .05), u = p.v; x = lerp(v.x + p.gx * u * dt, p.x + p.gx * u * s, min(1, dt * 6)); z = lerp(v.z + p.gz * u * dt, p.z + p.gz * u * s, min(1, dt * 6)); y = lerp(v.y, p.y, min(1, dt * 12)); } } v.x = x; v.y = y; v.z = z; const m = hypot(x - x0, z - z0); if (m > .0005) { v.gx = (x - x0) / m; v.gz = (z - z0) / m; v.gira += m / v.r; } if (!v.livre) dono.mega = v; v.dentro = q.dentro.map(i => this.gente[i]); v.dentro.forEach((o, i) => { o.preso = v; o.anP = i * 2.2 + .6; o.x = v.x; o.z = v.z; o.y = max(0, v.y + v.r - .6); o.vx = o.vz = 0; }); return v; });
     this.voa(dt); if (this.modo !== 'tinta' && (this.tSeca += dt) > .06) { this.t.seca(this.tSeca, this.neve ? 40 : 24); this.tSeca = 0; } }
 
   /* ---- avisos: quem levou banho, porta que abriu, coração que apareceu ---- */
@@ -51,6 +51,7 @@ export class JogoRemoto extends Jogo {
     case 'porta': { const p = this.a.portas[a[0]]; if (p && p.aberta !== !!a[1]) { this.a.poePorta(p, !!a[1]); ev.porta?.(p); } return; }
     case 'coracao': { const c = this.coracoes[a[1]]; if (c) { c.t = 1; ev.coracao?.(e, c); } return; } case 'coracaoVem': { const c = this.coracoes[a[0]]; if (c) { c.x = a[1]; c.z = a[2]; c.t = 0; } return; }
     case 'bolona': case 'solta': return ev[k]?.({ dono: e }); case 'engole': return ev.engole?.(e, { dono: o, eq: o.eq }); case 'arrebenta': return ev.arrebenta?.({ dono: e, eq: e.eq, x: a[1], y: a[2], z: a[3], r: a[4], dentro: a[6].map(i => G[i]) }, a[5]);
+    case 'telhado': case 'treme': return ev[k]?.(a[0], a[1]); case 'nevada': case 'desfazB': return ev[k === 'desfazB' ? 'desfaz' : k]?.(k === 'desfazB' ? { dono: e } : e);
     case 'espera2': case 'semEspaco': return e === eu && ev[k]?.(e); case 'mergulha': case 'abreAsa': case 'pulaPula': case 'descongela': return e !== eu && ev[k]?.(e); } }
   stats(s) { s.forEach((v, i) => { const e = this.gente[i]; if (e) [e.banhos, e.levou, e.assist, e.area, e.dano, e.cura] = v; }); }
 }
