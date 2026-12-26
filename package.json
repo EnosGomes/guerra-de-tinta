@@ -1,0 +1,13 @@
+{
+  "name": "guerra-de-tinta",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Guerra de Tinta: jogo 3D no navegador, local e online",
+  "scripts": {
+    "start": "node servidor/index.js",
+    "mapas": "node servidor/gera-mapas.mjs"
+  },
+  "engines": { "node": ">=20.6" },
+  "dependencies": { "ws": "^8.18.0" }
+}

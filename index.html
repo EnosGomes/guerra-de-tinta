@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Guerra de Tinta</title>
-<meta name="claude:search" content="Guerra de Tinta, disputa de rua em 3D, 4 contra 4, em terceira pessoa, com três brincadeiras: tinta (pintar mais chão), água (encharcar o outro time) e neve (bolas de neve e uma bola gigante que engole gente). Crianças de um bairro brasileiro correm por ruas e telhados, planam com asas, abrem portas, juntam moedas e compram roupas. De 1 a 4 pessoas na mesma tela, com teclado, controle ou toque, e bots. Parecido com jogos de tiro de tinta.">
+<meta name="claude:search" content="Guerra de Tinta, disputa de rua em 3D, 4 contra 4, com três brincadeiras: tinta (pintar mais chão), água (encharcar) e neve (bolas de neve e uma gigante que engole gente). Crianças de um bairro brasileiro correm por ruas e telhados, planam com asas, abrem portas, juntam moedas e compram roupas. 1 a 4 pessoas na mesma tela, com teclado, controle ou toque, e bots, ou online em salas públicas ou com senha para até 8. Parecido com jogos de tiro de tinta.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="css/lambanca.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
@@ -18,7 +18,7 @@
 <script>{ let alvo = 0, mostra = 0, liga = 0; const c = document.getElementById('carregando'), n = document.getElementById('cPct'); const anda = () => { mostra += Math.max(.6, (alvo - mostra) * .16); if (mostra >= alvo) mostra = alvo; n.textContent = Math.round(mostra) + '%'; c.style.setProperty('--p', mostra); liga = mostra < alvo ? requestAnimationFrame(anda) : 0; }; /* espera a mochila encher de verdade antes de abrir o jogo */ window.cargaCheia = async () => { const t = performance.now(); while (mostra < 100 && performance.now() - t < 2500) await new Promise(r => setTimeout(r, 30)); await new Promise(r => setTimeout(r, 350)); }; window.carga = (p, zera) => { if (zera) mostra = 0; alvo = p; if (!liga) liga = requestAnimationFrame(anda); }; }</script></div>
 
 <div id="huds" hidden></div>
-<div id="placar" hidden><div class="linha"><b id="pt1">0,0%</b><div id="barra"><i></i><i></i></div><b id="pt2">0,0%</b></div><b id="tempo">3:00</b></div>
+<div id="placar" hidden><div class="linha"><b id="pt1">0,0%</b><div id="barra"><i></i><i></i></div><b id="pt2">0,0%</b></div><b id="tempo">3:00</b><span id="ping" hidden></span></div>
 <canvas id="mapinha" hidden aria-hidden="true"></canvas>
 <b id="fps" hidden></b>
 <b id="grito" role="status" hidden></b>
@@ -28,7 +28,8 @@
 
 <main id="menu" hidden><form id="opcoes" data-passo="1">
   <header><h1>Guerra de Tinta</h1><ol id="trilha"><li>Jogadores</li><li>Conexão</li><li>Partida</li></ol><span class="saldo" title="Suas moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M12 5.500c2.600 3.600 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.400 4.200-8z" fill="#c27a00"/></svg><b>0</b></span></header>
-  <section id="p1"><h2>Escolha a brincadeira</h2><div id="modos" role="group" aria-label="Brincadeira"></div><h2>Quantas pessoas vão jogar?</h2><div id="quantos"></div><p class="nota" id="notaModo"></p></section>
+  <section id="p0"><div class="dupla"><button id="irOnline" class="grande um" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20.500 43a16 16 0 0 1 23 0M12 33.500a28.500 28.500 0 0 1 40 0M4 23.500a40 40 0 0 1 56 0" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="53" r="5" fill="currentColor"/></svg><b>Jogar online</b><small>Crie uma sala ou entre na de alguém. Até 8 pessoas.</small></button><button id="irLocal" class="grande g2" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 18h28c10 0 15 10 15 22 0 10-9 12-14 3l-3-5H20l-3 5C12 52 3 50 3 40c0-12 5-22 15-22z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><path d="M20 25v9M15.500 29.500h9" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/><circle cx="44" cy="26.500" r="3" fill="currentColor"/><circle cx="49" cy="32" r="3" fill="currentColor"/></svg><b>Jogar neste aparelho</b><small>De 1 a 4 pessoas na mesma tela, contra bots ou entre si.</small></button></div></section>
+  <section id="p1" hidden><h2>Escolha a brincadeira</h2><div id="modos" role="group" aria-label="Brincadeira"></div><h2>Quantas pessoas vão jogar?</h2><div id="quantos"></div><p class="nota" id="notaModo"></p></section>
   <section id="p2" hidden><div class="topo"><h2>Como cada pessoa vai se conectar?</h2><div id="times" role="group" aria-label="Nomes das equipes"></div></div><div id="vagas"></div><div class="ajuste2"><fieldset><legend>Recuperar vida</legend><div class="seg" id="sVida"></div></fieldset><div class="vistos"><div id="padsVistos" aria-live="polite"></div><button id="ajudaPad" type="button">Meu controle não aparece</button></div><p id="dicaVagas" class="nota"></p></div></section>
   <section id="p3" hidden><h2>Detalhes da partida</h2><div id="ajustes">
     <fieldset class="larga"><legend>Mapa</legend><div class="seg" id="sMapa"></div></fieldset>
@@ -38,6 +39,7 @@
   <footer><button id="voltarPasso" type="button" hidden>Voltar</button><button id="jogar" class="forte" type="submit" hidden>Continuar</button><button id="btLoja" type="button">Loja</button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button></footer>
 </form></main>
 
+<main id="online" hidden aria-labelledby="onTit"><div class="onMiolo"><header><svg id="onCadeado" hidden viewBox="0 0 24 24" role="img" aria-label="Sala com senha"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/><rect x="4" y="10.500" width="16" height="11" rx="3"/></svg><h2 id="onTit"></h2><span id="onPing"></span></header><p id="onAviso" role="status" hidden></p><div id="onCorpo"></div><footer id="onPe"></footer></div></main>
 <section id="loja" hidden aria-labelledby="tl"><div id="lojaPainel">
   <div class="lojaTopo"><h2 id="tl">Loja</h2><span class="saldo"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M12 5.500c2.600 3.600 4.200 5.500 4.200 8a4.200 4.200 0 0 1-8.400 0c0-2.500 1.600-4.400 4.200-8z" fill="#c27a00"/></svg><b>0</b></span><button id="lojaFecha" type="button">Voltar</button></div>
   <div class="seg" id="abas"><button type="button" data-a="p">Personagens</button><button type="button" data-a="r">Roupas</button><button type="button" data-a="a">Armas</button></div>
@@ -85,7 +87,7 @@
 /* cada etapa que termina enche mais um pouco a mochila */
 try {
   let n = 24; carga(6); await import('three'); carga(24);
-  await Promise.all(['pecas', 'casas', 'texturas', 'boneco', 'som', 'tinta', 'turma', 'controles', 'equipamento', 'roupas', 'cofre', 'modos', 'pads'].map(m => import(`./js/${m}.js`).then(() => carga(n++)))); carga(35);
+  await Promise.all(['pecas', 'casas', 'texturas', 'boneco', 'som', 'tinta', 'turma', 'controles', 'equipamento', 'roupas', 'cofre', 'modos', 'pads', 'chao', 'camada'].map(m => import(`./js/${m}.js`).then(() => carga(n++)))); carga(35);
   await import('./js/jogo.js');
 } catch (e) { console.error(e); const c = document.getElementById('carregando'); c.hidden = false; document.getElementById('cPct').hidden = true; document.getElementById('cTxt').textContent = 'O 3D não abriu neste aparelho. Atualize o navegador ou tente em outro.'; }
 </script>

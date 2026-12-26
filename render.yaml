@@ -1,0 +1,10 @@
+# O Render lê este arquivo e já cria o serviço certo (New > Blueprint).
+services:
+  - type: web
+    name: guerra-de-tinta
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm install --omit=dev && npm run mapas
+    startCommand: npm start
+    healthCheckPath: /saude

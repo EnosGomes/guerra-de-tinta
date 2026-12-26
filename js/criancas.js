@@ -1,0 +1,8 @@
+/* CRIANÇAS: os dados de cada personagem. O desenho mora em boneco.js. */
+export const TURMA = [[
+  { nome: 'Caju', pele: '#b97a50', cabelo: '#2a1a14', estilo: 'curto', num: 7 }, { nome: 'Bia', menina: true, pele: '#8a5a3c', cabelo: '#2a1a14', estilo: 'coques', num: 10 }, { nome: 'Juca', pele: '#e8b48c', cabelo: '#c9702e', estilo: 'bone', num: 11, sardas: true }, { nome: 'Nina', menina: true, pele: '#c98a5e', cabelo: '#3a2218', estilo: 'tranca', num: 9 }, { nome: 'Tonho', pele: '#5f3b28', cabelo: '#18100c', estilo: 'black', num: 4 }
+], [
+  { nome: 'Trovão', pele: '#5f3b28', cabelo: '#18100c', estilo: 'bone', num: 99 }, { nome: 'Dudu', pele: '#f0c8a4', cabelo: '#5a3a22', estilo: 'cuia', num: 3 }, { nome: 'Mola', menina: true, pele: '#8a5a3c', cabelo: '#2a1a14', estilo: 'coques', num: 21 }, { nome: 'Bico', pele: '#f0c8a4', cabelo: '#c9702e', estilo: 'curto', num: 13, sardas: true }, { nome: 'Régua', menina: true, pele: '#c98a5e', cabelo: '#3a2218', estilo: 'tranca', num: 5 }
+], [ /* plana: asas especiais, que vão mais longe. preco: só na loja */
+  { nome: 'Zefa', menina: true, pele: '#a86f47', cabelo: '#ff5d3a', estilo: 'moicano', num: 22, plana: true, txt: 'As asas dela planam mais longe que as dos outros.' }, { nome: 'Lua', menina: true, pele: '#e8b48c', cabelo: '#8a4bff', estilo: 'longo', num: 77, preco: 300, txt: 'Cabelo de galáxia, mira de coruja.' }, { nome: 'Pipoca', pele: '#6b4330', cabelo: '#ffe14d', estilo: 'moicano', num: 8, preco: 300, txt: 'Não para quieto nem parado.' }, { nome: 'Zé Lata', pele: '#e8b48c', cabelo: '#5a3a22', estilo: 'lata', num: 1, preco: 600, txt: 'Fez a própria armadura de papelão.' }
+]];
