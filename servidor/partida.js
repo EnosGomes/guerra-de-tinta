@@ -7,7 +7,7 @@ import { Chao } from '../js/chao.js';
 import { Camada } from '../js/camada.js';
 import { Jogo, ARMAS, ACESSORIOS, NIVEIS, pensa, armasDe, TELHADO } from '../js/turma.js';
 import { TURMA } from '../js/criancas.js';
-import { TIQUE, Escreve, escreveComum, escreveMeu, aplica, arredondaMancha } from '../js/online/rede.js';
+import { CAMPOS, TIQUE, Escreve, escreveComum, escreveMeu, aplica, arredondaMancha } from '../js/online/rede.js';
 const aperta = promisify(deflateRaw), CRIANCAS = TURMA.flat(), AC = Object.keys(ACESSORIOS), { min, max, random, round, hypot } = Math;
 export const MAPAS = JSON.parse(readFileSync(new URL('./mapas.json', import.meta.url)));
 const pronto = new Map();
@@ -19,12 +19,12 @@ export const aquece = () => MAPAS.forEach((_, i) => chaoDe(i, false));
 class CamadaRede extends Camada { mancha(x, y, z, r, eq, so, s = random() * 256 | 0) { const m = arredondaMancha({ x, y, z, r, eq, so: !!so, s }); this.novas?.push(m); return super.mancha(m.x, m.y, m.z, m.r, eq, so, s); } }
 /* o que os outros navegadores precisam saber; o resto cada um descobre sozinho */
 const ev = P => { const manda = (...a) => P.eventos.push(a), vez = (o, k, ms) => { if ((o['_' + k] || 0) > P.agora) return false; o['_' + k] = P.agora + ms; return true; }, cc = v => round(v * 100) / 100, simples = k => e => manda(k, e.id);
-  const o = { cura: (a, b) => vez(a, 'cu', 300) && manda('cura', a.id, b.id), coracao: (e, c) => manda('coracao', e.id, P.J.coracoes.indexOf(c)), cabeca: (a, b) => manda('cabeca', a.id, b.id), assist: (a, b) => manda('assist', a.id, b.id), escudo: a => vez(a, 'es', 120) && manda('escudo', a.id), congela: (a, b) => manda('congela', a.id, b.id), gelo: (x, y, z) => manda('gelo', cc(x), cc(y), cc(z)), estoura: (x, y, z, e) => manda('estoura', cc(x), cc(y), cc(z), e.id), acerta: (a, b, d) => vez(a, 'ac' + b.id, 90) && manda('acerta', a.id, b.id, cc(d)), banho: (a, b) => manda('banho', a.id, b.id), nasce: (e, c) => !c && manda('nasce', e.id), porta: p => manda('porta', P.J.a.portas.indexOf(p), +p.aberta), quica: b => vez(b, 'q', 120) && manda('quica', cc(b.x), cc(b.z)),
+  const o = { cura: (a, b) => vez(a, 'cu', 300) && manda('cura', a.id, b.id), coracao: (e, c) => manda('coracao', e.id, P.J.coracoes.indexOf(c)), cabeca: (a, b) => manda('cabeca', a.id, b.id), assist: (a, b) => manda('assist', a.id, b.id), escudo: a => vez(a, 'es', 120) && manda('escudo', a.id), estoura: (x, y, z, e) => manda('estoura', cc(x), cc(y), cc(z), e.id), acerta: (a, b, d) => vez(a, 'ac' + b.id, 90) && manda('acerta', a.id, b.id, cc(d)), banho: (a, b, como) => manda('banho', a.id, b.id, como), nasce: (e, c) => !c && manda('nasce', e.id), porta: p => manda('porta', P.J.a.portas.indexOf(p), +p.aberta), quica: b => vez(b, 'q', 120) && manda('quica', cc(b.x), cc(b.z)),
     bolona: B => { B.n = P.n++; manda('bolona', B.dono.id, B.n); }, solta: B => manda('solta', B.dono.id, B.n), desfaz: B => manda('desfazB', B.dono.id), telhado: (c, s) => manda('telhado', c, s), treme: (c, s) => vez(P.J.tetos[c][s], 'tr', 150) && manda('treme', c, s), nevada: e => manda('nevada', e.id), engole: (a, B) => manda('engole', a.id, B.dono.id, B.n), arrebenta: (B, d) => manda('arrebenta', B.dono.id, cc(B.x), cc(B.y), cc(B.z), cc(B.r), round(d), B.dentro.map(x => x.id)) };
-  for (const k of ['mergulha', 'abreAsa', 'pulaPula', 'descongela', 'espera2', 'semEspaco', 'raiva']) o[k] = simples(k); return o; };
+  for (const k of ['mergulha', 'abreAsa', 'pulaPula', 'espera2', 'semEspaco', 'raiva']) o[k] = simples(k); return o; };
 class JogoServidor extends Jogo {
   gota(e, o) { super.gota(e, o); const g = this.gotas[this.gotas.length - 1]; g.em = this.P.agora; g.atraso = e.humano?.atraso || 0; g.novo = !g.jato && this.ultG !== e.id + ':' + this.P.agora; this.ultG = e.id + ':' + this.P.agora; this.P.gotas.push({ ...g }); }
-  joga(e) { super.joga(e); this.bombas[this.bombas.length - 1].n = this.P.n++; }
+  joga(e, c) { super.joga(e, c); this.bombas[this.bombas.length - 1].n = this.P.n++; }
   mudaCoracao(c) { super.mudaCoracao(c); const i = this.coracoes.indexOf(c); if (i >= 0) this.P.eventos.push(['coracaoVem', i, round(c.x * 100) / 100, round(c.z * 100) / 100]); }
   /* o atirador vê os outros com um pequeno atraso: o acerto vale para onde eles estavam na tela dele */
   antes(o, s) { const h = o.passado, k = s / (TIQUE / 1000), i = k | 0; if (!h?.length || o.preso) return o; const a = i ? h[min(h.length, i) - 1] : o, b = h[min(h.length - 1, i)], f = k - i; if (hypot(a.x - b.x, a.z - b.z) > 3) return a; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f }; }
@@ -32,7 +32,7 @@ class JogoServidor extends Jogo {
     for (const e of this.gente) { const h = e.humano; if (!h) { pensa(this, e, dt, this.P.nivel); this.anda(e, dt); continue; }
       /* cada pessoa anda o tempo que ela mesma contou, sem passar do relógio do servidor */
       h.deve = min(1.2, h.deve + dt); while (h.fila.length && h.fila[0].ms / 1000 <= h.deve + .12) { const c = h.fila.shift(), d = aplica(e, c); this.anda(e, d); h.deve -= d; h.ack = c.seq; h.mudo = 0; } if (h.fila.length > 90) h.fila.splice(0, h.fila.length - 30);
-      h.mudo = (h.mudo || 0) + dt; if (h.deve > .4) { const i = e.inp; Object.assign(i, { mx: 0, mz: 0, tiro: false, desl: false, pulo: false, bomba: false, gel: false, agacha: false, usa: false, zoa: false, mega: !!e.mega && i.mega && h.mudo < 1.6 }); /* engasgo de internet não derruba a bolona */ while (h.deve > .1) { this.anda(e, .05); h.deve -= .05; } } }
+      h.mudo = (h.mudo || 0) + dt; if (h.deve > .4) { const i = e.inp; Object.assign(i, { mx: 0, mz: 0, tiro: false, desl: false, pulo: false, bomba: i.bomba && h.mudo < 1.6, corre: false, agacha: false, usa: false, zoa: false, mega: !!e.mega && i.mega && h.mudo < 1.6 }); /* engasgo de internet não derruba a bolona */ while (h.deve > .1) { this.anda(e, .05); h.deve -= .05; } } }
     if (this.neve) { this.rola(dt); this.cai(dt); } for (let k = 0; k < 3; k++) this.voa(dt / 3); this.pavios(dt); if (this.modo !== 'tinta') this.t.seca(dt, this.neve ? 40 : 24); }
 }
 export class Partida {
@@ -54,6 +54,6 @@ export class Partida {
   passo(dt) { this.agora += round(dt * 1000); this.tFase += dt; if (this.fase === 'conta' && this.tFase >= 3) { this.fase = 'joga'; this.tFase = 0; } if (this.fase === 'joga') { this.J.passo(dt); if ((this.relogio -= dt) <= 0) { this.relogio = 0; this.fase = 'fim'; } } else for (const e of this.J.gente) if (e.humano) { const f = e.humano.fila; if (f.length) e.humano.ack = f[f.length - 1].seq; f.length = 0; } }
   /* devolve função que faz o retrato de cada pessoa */
   retrato() { const w = this.w, t = this.J.t; w.p = 0; escreveComum(w, this.J, { t: this.agora, relogio: this.relogio, manchas: t.novas, gotas: this.gotas }); const comum = Buffer.from(w.b.subarray(0, w.p)); t.novas = []; this.gotas = []; const evs = this.eventos; this.eventos = [];
-    return { eventos: evs, de: p => { const m = new Escreve(200); escreveMeu(m, p.jogo?.ack || 0, p.jogo && this.J.gente.find(e => e.pid === p.id)); return Buffer.concat([Buffer.from(m.b.buffer, 0, m.p), comum]); } }; }
+    return { eventos: evs, de: p => { const m = new Escreve(8 + CAMPOS.length * 4); escreveMeu(m, p.jogo?.ack || 0, p.jogo && this.J.gente.find(e => e.pid === p.id)); return Buffer.concat([Buffer.from(m.b.buffer, 0, m.p), comum]); } }; }
 }
 export const armaVale = (modo, a) => armasDe(modo).includes(a), criancaVale = d => Number.isInteger(d) && !!CRIANCAS[d], accVale = a => AC.includes(a);

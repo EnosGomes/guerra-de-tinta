@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 export const T = { liso: 0, reboco: 1, telha: 2, madeira: 3, folha: 4, lata: 5, tijolo: 6, concreto: 7, pano: 8, cabelo: 9, ladrilho: 10, terra: 11, asfalto: 12, vidro: 13, cromo: 14, pele: 15 };
 /* tamanho em metros de uma repetição, força do relevo, aspereza, metal */
-const DADO = [[2, .004, .8, 0], [3.2, .02, .92, 0], [1.3, .075, .8, 0], [1.1, .012, .7, 0], [.9, .07, .85, 0], [3, .0015, .32, 0], [1.15, .02, .9, 0], [2.2, .014, .95, 0], [.16, .0035, .95, 0], [.3, .012, .55, 0], [1.2, .012, .85, 0], [4, .05, 1, 0], [2.4, .018, .93, 0], [3, 0, .08, .1], [1, 0, .22, 1], [.4, .0015, .62, 0]];
+const DADO = [[2, .004, .8, 0], [3.2, .02, .92, 0], [1.3, .075, .8, 0], [1.1, .012, .7, 0], [.9, .07, .85, 0], [3, .0015, .32, 0], [1.15, .02, .9, 0], [2.2, .014, .95, 0], [.16, .0035, .95, 0], [.3, .012, .55, 0], [1.2, .012, .85, 0], [4, .05, 1, 0], [2.4, .018, .93, 0], [3, 0, .08, .1], [1, 0, .22, 1], [.4, 0.0006000000000000001, .62, 0]];
 const N = 512, tab = new Float32Array(65536); let s0 = 99; for (let i = 0; i < 65536; i++) tab[i] = (s0 = (s0 * 16807) % 2147483647) / 2147483647;
 const h2 = (x, y, k = 0) => tab[(x * 157 + y * 7919 + k * 31337) & 65535];
 const no = (u, v, p, q = p, k = 0) => { const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = i % p, b = (i + 1) % p, c = j % q, d = (j + 1) % q, w = h2(a, c, k), e = h2(b, c, k), r = h2(a, d, k), t = h2(b, d, k); return w + (e - w) * f + (r - w) * g + (w - e - r + t) * f * g; };
@@ -50,7 +50,7 @@ if(k==1||k==7||k==11||k==12){float g=textureGrad(pilha,vec3(u*.13,1.),oX*.13,oY*
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(oD.z+(.5-oS.a)*.15*step(.3,oD.z),.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=oD.w;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{float bx=(textureGrad(pilha,oUV+vec3(oX,0.),oX,oY).a-oS.a)*oD.y,by=(textureGrad(pilha,oUV+vec3(oY,0.),oX,oY).a-oS.a)*oD.y;
+if(vViewPosition.z<26.){float bx=(textureGrad(pilha,oUV+vec3(oX,0.),oX,oY).a-oS.a)*oD.y,by=(textureGrad(pilha,oUV+vec3(oY,0.),oX,oY).a-oS.a)*oD.y;
 vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1)*faceDirection;vec3 gr=sign(det)*(bx*r1+by*r2);normal=normalize(abs(det)*normal-gr);}`);
   };
   return m;

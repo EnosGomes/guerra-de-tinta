@@ -1,0 +1,19 @@
+/* COMO EU CAÍ: guarda os últimos segundos do que apareceu na tela (corpos e gotas, não vídeo).
+   Quem cai revê a cena das costas de quem acertou, só no próprio pedaço da tela, enquanto a partida continua para os outros. */
+import * as THREE from 'three';
+const HZ = 30, N = Math.ceil(HZ * 4.4), GMAX = 260, Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion();
+export class Lembranca {
+  constructor(gente, malhas) { this.g = gente.map(e => { const b = e.b, l = [b.g, b.h, b.q, b.cab, b.arma, b.gar, b.escudo, b.asas, ...b.br.flatMap(p => [p, p.j, p.m, p.d]), ...b.pe.flatMap(p => [p, p.j, p.f])].filter(Boolean); return { e, l, d: new Float32Array(N * l.length * 7), v: new Uint8Array(N * l.length), agora: new Float32Array(l.length * 7), av: new Uint8Array(l.length) }; });
+    this.m = malhas.map(o => ({ o, d: new Float32Array(N * GMAX * 16), c: new Float32Array(N * GMAX * 3), n: new Uint16Array(N) })); this.t = new Float64Array(N).fill(-99); this.i = -1; this.rel = 0; this.sobra = 0; }
+  le(l, d, v, o, ov) { for (const q of l) { const p = q.position, r = q.quaternion; d[o] = p.x; d[o + 1] = p.y; d[o + 2] = p.z; d[o + 3] = r.x; d[o + 4] = r.y; d[o + 5] = r.z; d[o + 6] = r.w; o += 7; v[ov++] = q.visible; } }
+  grava(dt) { this.rel += dt; if ((this.sobra += dt) < 1 / HZ) return; this.sobra %= 1 / HZ; const i = this.i = (this.i + 1) % N; this.t[i] = this.rel; for (const g of this.g) this.le(g.l, g.d, g.v, i * g.l.length * 7, i * g.l.length); for (const m of this.m) { const n = m.n[i] = Math.min(GMAX, m.o.count); if (n) { m.d.set(m.o.instanceMatrix.array.subarray(0, n * 16), i * GMAX * 16); m.c.set(m.o.instanceColor.array.subarray(0, n * 3), i * GMAX * 3); } } }
+  /* o quadro mais perto daquele instante, para trás */
+  quadro(t) { for (let k = 0; k < N; k++) { const i = (this.i - k + N) % N; if (this.t[i] < 0) return -1; if (this.t[i] <= t) return i; } return -1; }
+  /* onde alguém estava: posição e giro */
+  onde(n, t) { const i = this.quadro(t); if (i < 0) return null; const g = this.g[n], o = i * g.l.length * 7, d = g.d; Q1.set(d[o + 3], d[o + 4], d[o + 5], d[o + 6]); return { x: d[o], y: d[o + 1], z: d[o + 2], r: 2 * Math.atan2(Q1.y, Q1.w), ve: !!g.v[i * g.l.length] }; }
+  /* põe todo mundo como estava, chama o desenho e devolve cada um ao seu lugar */
+  mostra(t, desenha) { const i = this.quadro(t); if (i < 0) return desenha(); const j = (i + 1) % N, k = this.t[j] > this.t[i] ? Math.min(1, (t - this.t[i]) / (this.t[j] - this.t[i])) : 0;
+    for (const g of this.g) { const L = g.l.length; this.le(g.l, g.agora, g.av, 0, 0); g.l.forEach((q, n) => { const o = (i * L + n) * 7, w = (j * L + n) * 7, d = g.d, f = n || Math.hypot(d[w] - d[o], d[w + 2] - d[o + 2]) < 1.5 ? k : 0; q.position.set(d[o] + (d[w] - d[o]) * f, d[o + 1] + (d[w + 1] - d[o + 1]) * f, d[o + 2] + (d[w + 2] - d[o + 2]) * f); q.quaternion.set(d[o + 3], d[o + 4], d[o + 5], d[o + 6]).slerp(Q2.set(d[w + 3], d[w + 4], d[w + 5], d[w + 6]), f); q.visible = !!g.v[i * L + n]; }); }
+    const antes = this.m.map(m => { const n = m.n[i], a = m.o.instanceMatrix, c = m.o.instanceColor, r = { n: m.o.count, a: a.array.slice(0, GMAX * 16), c: c.array.slice(0, GMAX * 3) }; a.array.set(m.d.subarray(i * GMAX * 16, (i * GMAX + n) * 16)); c.array.set(m.c.subarray(i * GMAX * 3, (i * GMAX + n) * 3)); m.o.count = n; a.needsUpdate = c.needsUpdate = true; return r; });
+    try { desenha(); } finally { for (const g of this.g) g.l.forEach((q, n) => { const o = n * 7, d = g.agora; q.position.set(d[o], d[o + 1], d[o + 2]); q.quaternion.set(d[o + 3], d[o + 4], d[o + 5], d[o + 6]); q.visible = !!g.av[n]; }); this.m.forEach((m, n) => { const r = antes[n]; m.o.instanceMatrix.array.set(r.a); m.o.instanceColor.array.set(r.c); m.o.count = r.n; m.o.instanceMatrix.needsUpdate = m.o.instanceColor.needsUpdate = true; }); } }
+}

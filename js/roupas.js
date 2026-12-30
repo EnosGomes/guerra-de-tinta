@@ -41,7 +41,7 @@ export function agasalha(r = {}) { const q = { ...r }; if (!ROUPAS[q.cabeca]) q.
 export function veste(b, r, cor, mat) {
   if (!r) return; const por = (o, slots, k = 1) => { const m = new Molde(); for (const s of slots) ROUPAS[r[s]]?.faz(m, cor); if (m.p.length) { const q = m.malha(mat); if (k !== 1) { q.scale.set(k, 1, k); } o.add(q); } };
   const h = ROUPAS[r.cabeca], black = b.d.estilo === 'black' || b.d.estilo === 'lata'; if (h) { const m = new Molde(); h.faz(m, cor); const q = m.malha(mat); if (black && !h.bolha && r.cabeca !== 'fone') { q.scale.set(1.16, 1.06, 1.16); q.position.y = .09; } b.cab.add(q); if (h.bolha) { const g = new THREE.Mesh(BOLHA, vidro); g.position.y = .27; g.renderOrder = 3; g.userData.fica = true; b.cab.add(g); } }
-  por(b.cab, ['rosto']); por(b.q, ['corpo']); if (r.pes) for (const p of b.pe) por(p.j, ['pes']); if (r.maos) for (const p of b.br) por(p.j, ['maos']);
+  por(b.cab, ['rosto']); por(b.q, ['corpo']); if (r.pes) for (const p of b.pe) por(p.f0, ['pes']); if (r.maos) for (const p of b.br) { const g = new THREE.Group(); g.position.y = .135; p.m.add(g); por(g, ['maos']); p.d.visible = false; }
 }
 const BOLHA = new THREE.SphereGeometry(.43, 34, 24);
 /* a peça sozinha, para a foto da loja */

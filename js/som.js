@@ -1,7 +1,7 @@
 /* SOM: tudo feito na hora, sem arquivos. pan de -1 (esquerda) a 1 (direita). */
 let ac, saida, busFx, busMus, ruido, amb = null; const NIVEL = { efeitos: 80, musica: 50, comEfeitos: true, comMusica: true };
 export const som = {
-  liga() { if (ac) { if (!document.hidden) ac.resume?.(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; c.connect(ac.destination); busFx = ac.createGain(); busMus = ac.createGain(); busFx.connect(c); busMus.connect(c); saida = busFx; this.niveis(); ruido = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; geraAgua(); document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume()); } catch { ac = null; } },
+  liga() { if (ac) { if (!document.hidden) ac.resume?.(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; c.connect(ac.destination); busFx = ac.createGain(); busMus = ac.createGain(); busFx.connect(c); busMus.connect(c); saida = busFx; busMus.gain.value = busFx.gain.value = 0; this.niveis(); ruido = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; geraAgua(); document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume()); } catch { ac = null; } },
   /* volume e liga/desliga de cada um, separados */
   niveis(n) { Object.assign(NIVEL, n); if (ac) { const v = (q, liga, k) => liga ? (q / 100) ** 1.5 * k : 0; busFx.gain.setTargetAtTime(v(NIVEL.efeitos, NIVEL.comEfeitos, 1.05), ac.currentTime, .03); busMus.gain.setTargetAtTime(v(NIVEL.musica, NIVEL.comMusica, 2.26), ac.currentTime, .03); } },
   /* o "nhe-nhe-nhe" de criança provocando */
@@ -72,7 +72,6 @@ Object.assign(som, {
   tirao(v) { this.toca('splash', .5 * v, 1.7); this.nota(210, 60, .13, .45 * v, 'sine'); this.chiado(1400, .07, .5 * v); },
   estalo(v, pan = 0) { this.toca('pingo', .55 * v, 1.35, pan); this.nota(260, 110, .06, .3 * v, 'sine', pan); },
   bipe(v) { this.nota(1250, 1250, .06, .1 * v, 'square'); }, toc(v) { this.nota(240, 150, .07, .25 * v, 'triangle'); }, seco() { this.chiado(900, .05, .35); this.nota(150, 110, .08, .2, 'triangle'); },
-  gelo(v) { [1900, 2500, 3100].forEach((f, i) => this.nota(f, f * .8, .16, .08 * v, 'triangle', 0, i * .04)); this.chiado(5200, .2, .3 * v); },
   tampa(v) { this.nota(740, 690, .16, .14 * v, 'triangle'); this.nota(1130, 1080, .12, .07 * v, 'triangle'); }, cura(v) { this.nota(620, 930, .12, .07 * v, 'sine'); this.toca('pingo', .18 * v, 1.6); },
   asa(v, robo) { this.toca('vento', 1.3 * v, 1.9, 0, 0, .45); if (robo) for (let i = 0; i < 9; i++) this.nota(900 + i * 130, 700 + i * 130, .03, .045 * v, 'triangle', (i % 3 - 1) * .4, i * .026); else this.nota(320, 640, .22, .05 * v, 'sine'); }, fechaAsa(v) { this.toca('vento', .7 * v, 1.3, 0, 0, .25); this.nota(520, 210, .16, .08 * v, 'triangle'); },
   /* vento contínuo enquanto plana */
@@ -104,7 +103,7 @@ Object.assign(som, {
     /* tema: duas ideias de dois compassos; A A B A, com o fim variado */
     const ideia = () => { let g = 2 + (rnd() * 4 | 0); const r = []; for (let i = 0; i < 32; i++) { const forte = i % 4 === 0, toca = rnd() < (forte ? .82 : i % 2 ? (F.calma ? .06 : .22) : .5); if (toca) g = Math.max(-1, Math.min(9, g + [-2, -1, -1, 1, 1, 2, 3, 0][rnd() * 8 | 0])); r.push(toca ? g : null); } return r; }, A = ideia(), B = ideia(), fim = ideia();
     let k = 0, prox = 0; const passo = 15 / F.bpm / rapido;
-    const id = setInterval(() => { if (!ac || !NIVEL.musLiga || !NIVEL.mus) { prox = 0; return; } if (prox < ac.currentTime) prox = ac.currentTime + .06; const antes = saida; saida = busMus; try { while (prox < ac.currentTime + .28) {
+    const id = setInterval(() => { if (!ac || ac.state !== 'running' || !NIVEL.comMusica || !(NIVEL.musica > 0)) { prox = 0; return; } if (prox < ac.currentTime) prox = ac.currentTime + .06; const antes = saida; saida = busMus; try { while (prox < ac.currentTime + .28) {
       const em = prox - ac.currentTime, c = k % 16, comp = k >> 4, sec = comp >> 3, ch = F.ac[comp % 4], raiz = F.tom * 2 ** ((ch > 6 ? ch - 12 : ch) / 12), v = F.suave || 1, cheia = sec % 4 !== 3 || comp % 8 > 3;
       if (F.bumbo[c] === 'x' && cheia) { this.nota(120, 46, .17, .42, 'sine', 0, em); this.chiado(180, .03, .3, 0, em); } if (F.caixa[c] === 'x') { const p = F.caixa.split('x').length > 8 ? (c % 4 === 0 ? .15 : .06) : .2; this.chiado(1900, .1, p * 1.5, 0, em); this.nota(210, 150, .07, p * .7, 'triangle', 0, em); if (F.palma) this.chiado(1200, .13, .16, .1, em); }
       if (F.prato[c] === 'x') this.chiado(8200, c % 4 === 2 ? .09 : .03, .07, .25, em); if (F.sino && c % 4 === 2) this.nota(3300, 3290, .12, .02, 'sine', .4, em);
@@ -112,5 +111,7 @@ Object.assign(som, {
       if (c % 8 === (F.calma ? 0 : 4) || F.calma && c === 10) for (const g of [0, 2, 4]) { const st = grau(g + F.esc.findIndex(x => x >= ch % 12)); this.corda(F.tom * 2 * 2 ** (st / 12), F.calma ? .7 : .16, .05 * v, 'triangle', 1800, g * .18 - .3, em); }
       const L = [A, A, B, A][(comp >> 1) % 4], g = (comp % 8 === 7 ? fim : L)[(comp & 1) * 16 + c]; if (g !== null && sec % 4 !== 2) { const f = F.tom * 4 * 2 ** (grau(g) / 12), d = passo * (F.calma ? 3.4 : 1.9); this.corda(f, d, .085 * v, F.lead, F.corte, -.12, em); this.corda(f * 1.004, d, .05 * v, F.lead, F.corte * .8, .15, em); if (F.treme) this.corda(f, passo * .6, .05 * v, F.lead, F.corte, .1, em + passo * .5); }
       k++; prox += passo; } } finally { saida = antes; } }, 80); mus = { id, vel: rapido }; },
+  pronto() { return !!ac && ac.state === 'running'; },
+  cansou(v) { for (let i = 0; i < 3; i++) { this.chiado(900, .16, .22 * v, 0, i * .42); this.chiado(520, .2, .2 * v, 0, .2 + i * .42); } },
   qualMusica() { return tocando; }
 });

@@ -44,11 +44,13 @@ Depois abra `http://localhost:3000`. Outras pessoas na mesma rede entram com o I
 | --- | --- |
 | `js/turma.js` | Regras, armas, dano, cura, bots e moedas por partida |
 | `js/roupas.js` | Roupas da loja e seus preços |
-| `js/boneco.js` | Personagens e seus preços |
+| `js/boneco.js` | O corpo das crianças: ossos, passos, pulo, braços e mãos |
+| `js/criancas.js` | Personagens e seus preços |
+| `js/soltos.js` | Bolas e latinhas que rolam pelo mapa (só enfeite) |
 | `js/mapas/` | Os mapas. A explicação do formato está em `rua-27.js` |
 | `js/controles.js` | Teclas, controle e toque |
 | `js/pads.js` | Achar os controles de videogame e ensinar os botões |
-| `js/replay.js` | A fita dos últimos segundos, a melhor jogada e a câmera lenta |
+| `js/morte.js` | Os três segundos que mostram como a pessoa caiu |
 | `js/celular.js`, `controle.html` | Celular como controle por QR code, até 4 (só no site publicado, com https) |
 | `js/tito.js` | O botão do Tito Games em todas as telas |
 | `js/modos.js` | Nomes e frases das guerras de tinta, água e neve |
@@ -59,11 +61,11 @@ Depois abra `http://localhost:3000`. Outras pessoas na mesma rede entram com o I
 
 As moedas e compras ficam salvas no navegador de cada pessoa.
 
-## Zoação, noite e replay
+## Zoação, noite e queda
 
 - Zoar: `ZOA`, em `js/turma.js`, tem quanto dura a raiva dos bots, a distância e a chance de um bot zoar. As frases ficam em `FRASES`, em `js/jogo.js`.
-- Modo escuro: muda as telas (cores no começo do `css/lambanca.css`) e a brincadeira vira noite (`NOITE`, em `js/jogo.js`).
-- Replay: passa a melhor jogada no fim. Dá para desligar na pausa ou nas Opções.
+- Modo escuro: muda as telas (cores no começo do `css/guerra.css`) e a brincadeira vira noite (`NOITE`, em `js/jogo.js`).
+- Quando a pessoa cai, revê a cena das costas de quem acertou (`REVE`, em `js/jogo.js`).
 - Mudou algo em `js/online/rede.js`? Aumente a `VERSAO`, para ninguém jogar com a página velha.
 
 A pasta `lib` traz o three.js 0.160.0, o PeerJS e o gerador de QR code, todos com licença MIT (`lib/LICENCAS.txt`).
