@@ -213,3 +213,5 @@ body:is([data-n="2"],[data-n="3"],[data-n="4"]) #feed{font-size:14px;gap:3px}bod
 .sensib{display:grid;gap:6px;background:rgba(35,22,50,.07);border-radius:12px;padding:10px 12px}.sensib>b{font:900 20px/1.1 var(--t)}[data-tema=escuro] .sensib{background:rgba(255,255,255,.08)}
 .sensib .reg{grid-template-columns:1fr auto;gap:0}.sensib .reg input{grid-column:1/-1;height:28px}.sensib .reg output{font-weight:800;font-variant-numeric:tabular-nums}
 .gfx>summary{font:900 20px/1.1 var(--t);cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}.gfx>summary::before{content:'+';width:1ch;text-align:center}.gfx[open]>summary::before{content:'–'}.gfx>summary::-webkit-details-marker{display:none}#gFx{display:grid;gap:6px}
+/* jogando com o mouse: só a mira aparece, nunca o cursor. Os cliques vão todos para o jogo; Esc pausa */
+body.mirando,body.mirando *{cursor:none!important}body.mirando>:not(#tela){pointer-events:none!important}
