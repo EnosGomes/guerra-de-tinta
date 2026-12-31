@@ -1,0 +1,91 @@
+/* EFEITOS: o que acontece com a imagem depois de a cena ser desenhada.
+   A cena vai para uma imagem de alto alcance (HDR). Dela e da distância de cada ponto saem: sombra nos cantos, raios de sol,
+   luz dos postes no ar, desfoque de movimento e, por último, a cor de cinema. Também mora aqui o espelho do chão.
+   Tudo é por pedaço da tela: serve para a tela dividida. */
+import * as THREE from 'three';
+import { U } from './tinta.js';
+
+/* ---- sombra macia: fina no pé de quem faz a sombra e larga longe dele. shadowRadius diz o tamanho do sol; 0 = versão leve ---- */
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/#elif defined\( ?SHADOWMAP_TYPE_PCF_SOFT ?\)[\s\S]*?(?=#elif defined\( ?SHADOWMAP_TYPE_VSM ?\))/, `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+vec2 tx=1./shadowMapSize;float an=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,z=shadowCoord.z;
+if(shadowRadius<=0.){vec2 a=vec2(cos(an),sin(an))*tx;shadow=(texture2DCompare(shadowMap,shadowCoord.xy+a,z)+texture2DCompare(shadowMap,shadowCoord.xy-a,z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(-a.y,a.x)*.6,z)+texture2DCompare(shadowMap,shadowCoord.xy-vec2(-a.y,a.x)*.6,z))*.25;}
+else{float sr=shadowRadius*.075,so=0.,nb=0.;for(int i=0;i<6;i++){float a=an+float(i)*2.3999632,r=sqrt((float(i)+.4)/6.);float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*r*sr));if(d<z-r*sr*.5){so+=d;nb++;}}
+if(nb>0.){float p=clamp((z-so/nb)*shadowRadius,tx.x*1.3,sr);shadow=0.;for(int i=0;i<11;i++){float a=an+float(i)*2.3999632,r=sqrt((float(i)+.5)/11.)*p;shadow+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*r,z-max(0.,r-tx.x)*.5);}shadow/=11.;}}
+`);
+/* as etiquetas e balões não passam pela cor de cinema: aqui a conta é feita ao contrário para saírem com a cor certa */
+const MI = 'mat3(vec3(.59719,.076,.0284),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777))', MO = 'mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602))';
+THREE.ShaderLib.sprite.fragmentShader = THREE.ShaderLib.sprite.fragmentShader.replace('#include <tonemapping_fragment>', `#ifndef TONE_MAPPING
+if(abs(linearToOutputTexel(vec4(.5)).r-.5)<.01){vec3 y=clamp(inverse(${MO})*min(gl_FragColor.rgb,vec3(1.)),0.,.97),A=1.-.983729*y,B=.0245786-.432951*y,C=-(.0000905+.238081*y);gl_FragColor.rgb=max(vec3(0.),inverse(${MI})*((-B+sqrt(B*B-4.*A*C))/(2.*A)))*.566;}
+#endif
+#include <tonemapping_fragment>`);
+
+const VS = 'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', NLUZ = 4, HF = THREE.HalfFloatType;
+const passe = (fs, un, def = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: un, defines: def, depthTest: false, depthWrite: false, toneMapped: false }), u = v => ({ value: v });
+/* cor de cinema de cada lugar: [contraste, saturação, tom das sombras, tom das luzes, borda escura] */
+const CINEMA = { dia: [1.07, 1.1, [-.004, .004, .02], [1.025, 1.005, .98], .14], agua: [1.05, 1.12, [-.008, .008, .02], [1, 1.015, 1.01], .12], neve: [1.06, 1.04, [-.006, .004, .024], [1.035, 1.005, .975], .14], noite: [1.08, 1.06, [-.004, .006, .024], [1.05, 1, .95], .26] };
+
+export class Efeitos {
+  constructor(rend) { this.r = rend; this.cena = new THREE.Scene(); this.cam = new THREE.Camera(); this.q = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), null); this.q.frustumCulled = false; this.cena.add(this.q); this.antes = new Map(); this.vezEsp = 0; this.w = this.h = 0; this.am = 0;
+    this.preto = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.preto.needsUpdate = true; U.tR.value = this.preto; this.branco = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.branco.needsUpdate = true; this.ce = new THREE.PerspectiveCamera(); this.t = 0;
+    const comum = `precision highp float;varying vec2 v;float gr(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}`;
+    /* metade do tamanho. R = sombra dos cantos, G = sol no ar, B = distância, A = postes no ar */
+    this.mAr = passe(`${comum}
+#include <packing>
+uniform sampler2D tD,tS;uniform mat4 iP,iV,sM;uniform vec3 olho,dSol;uniform vec2 px;uniform float raios,canto,temS,foco,quadro;uniform vec4 L[${NLUZ}];uniform int nL;
+vec3 vp(vec2 c){vec4 p=iP*vec4(vec3(c,texture2D(tD,c).r)*2.-1.,1.);return p.xyz/p.w;}
+void main(){vec3 P=vp(v);float d=-P.z,ao=1.,gs=0.,gl=0.,rn=gr(gl_FragCoord.xy+quadro*5.588);
+if(canto>0.&&d<55.){vec3 a=vp(v+vec2(px.x,0.))-P,b=P-vp(v-vec2(px.x,0.)),c=vp(v+vec2(0.,px.y))-P,e=P-vp(v-vec2(0.,px.y));vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(e.z)?c:e));float R=clamp(.62*foco/d,.008,.16),s=0.,an=gr(gl_FragCoord.xy)*6.2832;for(int i=0;i<10;i++){float q=an+float(i)*2.3999632,r=sqrt((float(i)+.5)/10.)*R;vec3 D=vp(v+vec2(cos(q)*px.x/px.y,sin(q))*r)-P;float l=length(D);s+=max(0.,dot(N,D)/(l+1e-4)-.1-d*.002)*smoothstep(1.3,.25,l);}ao=1.-min(1.,s/10.*2.3)*smoothstep(55.,30.,d);}
+vec3 W=(iV*vec4(P,1.)).xyz,D=W-olho;float T=length(D);D/=T;
+if(raios>0.&&temS>0.){float M=min(T,46.),st=M/12.,co=dot(D,dSol);vec3 p=olho+D*st*rn,q=D*st;for(int i=0;i<12;i++,p+=q){vec4 c=sM*vec4(p,1.);if(c.x>0.&&c.x<1.&&c.y>0.&&c.y<1.)gs+=step(c.z-.001,unpackRGBAToDepth(texture2D(tS,c.xy)))*exp(-max(p.y,0.)*.12);else gs+=exp(-max(p.y,0.)*.12);}
+gs*=st*(.1+.7/pow(1.36-1.2*co,1.5));}
+for(int i=0;i<${NLUZ};i++){if(i>=nL)break;vec3 o=L[i].xyz-olho;float b=dot(o,D),c=sqrt(max(.05,dot(o,o)-b*b));gl+=(atan((min(T,60.)-b)/c)-atan(-b/c))/c*L[i].w*smoothstep(9.,0.,c);}
+gl_FragColor=vec4(ao,gs*.01,min(d,200.),gl*.05);}`, { tD: u(null), tS: u(null), iP: u(new THREE.Matrix4()), iV: u(new THREE.Matrix4()), sM: u(new THREE.Matrix4()), olho: u(new THREE.Vector3()), dSol: u(new THREE.Vector3()), px: u(new THREE.Vector2()), raios: u(1), canto: u(1), temS: u(1), foco: u(1), quadro: u(0), L: u([...Array(NLUZ)].map(() => new THREE.Vector4())), nL: u(0) });
+    /* tira o granulado sem misturar o que está perto com o que está longe */
+    this.mLiso = passe(`${comum}uniform sampler2D tX;uniform vec2 px;void main(){vec4 c=texture2D(tX,v),s=vec4(0.);float w=0.;for(int j=-2;j<2;j++)for(int i=-2;i<2;i++){vec4 q=texture2D(tX,v+(vec2(float(i),float(j))+.5)*px);float k=1./(1.+abs(q.b-c.b)*7./(1.+c.b*.05));s+=q*k;w+=k;}gl_FragColor=vec4(s.r/w,s.g/w,c.b,s.a/w);}`, { tX: u(null), px: u(new THREE.Vector2()) });
+    this.mFim = passe(`${comum}uniform sampler2D tC,tD,tX;uniform mat4 iP,iV,vA;uniform vec3 cSol,cPoste,som,luzT;uniform vec2 px;uniform float brilho,canto,raios,borrao,perto,contraste,satura,borda,cine,ar;
+vec3 rt(vec3 c){vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.4329510)+.238081;return a/b;}
+void main(){vec3 c;
+if(borrao>0.){float z=texture2D(tD,v).r;vec4 p=iP*vec4(vec3(v,z)*2.-1.,1.);p/=p.w;float eu=smoothstep(perto,perto+1.2,-p.z);vec4 q=vA*(iV*p);vec2 vel=(v-(q.xy/q.w*.5+.5))*borrao*eu;float m=length(vel);vel*=min(1.,.035/max(m,1e-5));
+if(m>px.x*1.2&&q.w>0.){float r=gr(gl_FragCoord.xy)-.5,w=0.;c=vec3(0.);for(int i=0;i<8;i++){vec2 s=v+vel*((float(i)+.5+r)/8.-.5);float zs=texture2D(tD,s).r;vec4 ps=iP*vec4(vec3(s,zs)*2.-1.,1.);float k=smoothstep(perto-.2,perto+.6,-ps.z/ps.w)+.002;c+=min(texture2D(tC,s).rgb,vec3(12.))*k;w+=k;}c/=w;}else c=texture2D(tC,v).rgb;}else c=texture2D(tC,v).rgb;
+if(ar>0.){vec4 a=texture2D(tX,v);float o=mix(1.,a.r,canto);c*=mix(vec3(o),vec3(1.),clamp(dot(c,vec3(.3))-.25,0.,.55));float g=a.g*raios*(a.b>190.?.3:1.);c=c*(1.-min(.2,g*.2))+cSol*g+cPoste*a.a;}
+c=${MO}*rt(${MI}*c*brilho/.6);c=clamp(c,0.,1.);c=mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055,step(.0031308,c));
+/* cor de cinema: contraste em curva, sombras num tom e luzes em outro, cor mais viva onde ela é fraca, borda um pouco escura */
+if(cine>0.){vec3 g=c;float l=dot(g,vec3(.2126,.7152,.0722));g=mix(g,g*g*(3.-2.*g),(contraste-1.)*2.5);g+=som*(1.-l)*(1.-l)*2.;g*=mix(vec3(1.),luzT,smoothstep(.25,.95,l));float sa=max(g.r,max(g.g,g.b))-min(g.r,min(g.g,g.b));g=mix(vec3(dot(g,vec3(.2126,.7152,.0722))),g,1.+(satura-1.)*(1.4-sa));vec2 b=v-.5;g*=1.-borda*smoothstep(.12,.62,dot(b,b)*1.35);c=mix(c,g,cine);}
+gl_FragColor=vec4(clamp(c,0.,1.)+(gr(gl_FragCoord.xy)-.5)/255.,1.);}`, { tC: u(null), tD: u(null), tX: u(null), iP: u(new THREE.Matrix4()), iV: u(new THREE.Matrix4()), vA: u(new THREE.Matrix4()), cSol: u(new THREE.Color()), cPoste: u(new THREE.Color('#ffbe76')), som: u(new THREE.Vector3()), luzT: u(new THREE.Vector3()), px: u(new THREE.Vector2()), brilho: u(1), canto: u(1), raios: u(1), borrao: u(0), perto: u(4), contraste: u(1), satura: u(1), borda: u(0), cine: u(1), ar: u(1) }); }
+
+  medida(w, h, am) { if (w === this.w && h === this.h && am === this.am) return; this.solta(); this.w = w; this.h = h; this.am = am; const D = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); this.rt = new THREE.WebGLRenderTarget(w, h, { type: HF, samples: am, depthTexture: D }); const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1); this.a = new THREE.WebGLRenderTarget(a, b, { type: HF, depthBuffer: false }); this.b = new THREE.WebGLRenderTarget(a, b, { type: HF, depthBuffer: false }); }
+  solta() { if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); this.a.dispose(); this.b.dispose(); this.rt = null; } this.w = this.h = 0; }
+  passa(m, alvo) { this.q.material = m; this.r.setRenderTarget(alvo); this.r.render(this.cena, this.cam); }
+
+  /* espelho do chão: a cena vista por baixo do piso, pequena e em quadros alternados. A matriz vai junto, então o reflexo fica no lugar mesmo no quadro em que não é refeito */
+  espelha(cena, cam, forca, esconde) { U.esp.value = forca; if (!(forca > 0)) return; if (this.vezEsp++ % 2 && this.re) return; const r = this.r, w = Math.max(64, this.w * .4 | 0), h = Math.max(64, this.h * .4 | 0); if (!this.re) this.re = new THREE.WebGLRenderTarget(w, h, { type: HF }); this.re.setSize(w, h);
+    const c = this.ce, V = THREE.Vector3, p = new V().setFromMatrixPosition(cam.matrixWorld), f = new V(0, 0, -1).transformDirection(cam.matrixWorld), s = new V(0, 1, 0).transformDirection(cam.matrixWorld); c.position.set(p.x, -p.y, p.z); c.up.set(s.x, -s.y, s.z); c.lookAt(p.x + f.x, -p.y - f.y, p.z + f.z); c.updateMatrixWorld(); c.fov = Math.min(110, cam.fov * 1.12); c.aspect = cam.aspect; c.near = .15; c.far = cam.far; c.updateProjectionMatrix();
+    const some = esconde.filter(o => o?.visible), det = U.det.value; for (const o of some) o.visible = false; U.tR.value = this.preto; U.esp.value = 0; U.det.value = 0; r.setRenderTarget(this.re); r.render(cena, c); for (const o of some) o.visible = true; U.det.value = det; U.esp.value = forca; U.tR.value = this.re.texture; U.mR.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); }
+
+  /* x, y, w, h: pedaço da tela, com y para cima. g: { raios, canto, borrao, cinema, espelho, amostras, brilho, tom, sol, postes, quem, perto, dt, esconde } */
+  pinta(cena, cam, x, y, w, h, g) { const r = this.r, pr = r.getPixelRatio(), W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr)), tes = r.getScissorTest(), limpa = r.autoClear; this.medida(W, H, g.amostras); cam.updateMatrixWorld(); U.hora.value = (this.t += g.dt) % 1000;
+    r.autoClear = true; this.espelha(cena, cam, g.espelho, g.esconde); r.setRenderTarget(this.rt); r.render(cena, cam); r.autoClear = false;
+    const sol = g.sol, mapa = sol.castShadow && sol.shadow.map?.texture, ar = g.raios > 0 || g.canto > 0 || g.postes.length > 0, f = this.mFim.uniforms, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    if (ar) { const a = this.mAr.uniforms; a.tD.value = this.rt.depthTexture; a.tS.value = mapa || this.branco; a.temS.value = mapa ? 1 : 0; a.sM.value.copy(sol.shadow.matrix); a.iP.value.copy(cam.projectionMatrixInverse); a.iV.value.copy(cam.matrixWorld); a.olho.value.setFromMatrixPosition(cam.matrixWorld); a.dSol.value.copy(g.dSol); a.px.value.set(1 / W, 1 / H); a.raios.value = g.raios; a.canto.value = g.canto; a.foco.value = cam.projectionMatrix.elements[5] * .5; a.nL.value = Math.min(NLUZ, g.postes.length); g.postes.slice(0, NLUZ).forEach((p, i) => a.L.value[i].set(p.x, p.y, p.z, 1)); this.passa(this.mAr, this.a); this.mLiso.uniforms.tX.value = this.a.texture; this.mLiso.uniforms.px.value.set(1 / this.a.width, 1 / this.a.height); this.passa(this.mLiso, this.b); }
+    /* onde cada ponto estava no quadro anterior. Se a câmera pulou de lugar, não borra */
+    let o = this.antes.get(g.quem); const p = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld), novo = !o || o.p.distanceTo(p) > 2.5 || Math.abs(o.fov - cam.fov) > 3; if (!o) this.antes.set(g.quem, o = { m: new THREE.Matrix4(), p: new THREE.Vector3() });
+    f.vA.value.copy(o.m); f.borrao.value = novo ? 0 : g.borrao * Math.min(1.5, .0167 / Math.max(.004, g.dt)); o.m.copy(vp); o.p.copy(p); o.fov = cam.fov;
+    f.tC.value = this.rt.texture; f.tD.value = this.rt.depthTexture; f.tX.value = this.b.texture; f.ar.value = ar ? 1 : 0; f.iP.value.copy(cam.projectionMatrixInverse); f.iV.value.copy(cam.matrixWorld); f.px.value.set(1 / W, 1 / H); f.brilho.value = g.brilho; f.canto.value = g.canto; f.raios.value = g.raios; f.perto.value = g.perto; f.cSol.value.copy(sol.color).multiplyScalar(sol.intensity * .12); const k = CINEMA[g.tom]; f.contraste.value = k[0]; f.satura.value = k[1]; f.som.value.fromArray(k[2]); f.luzT.value.fromArray(k[3]); f.borda.value = k[4]; f.cine.value = g.cinema;
+    r.setRenderTarget(null); r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.setScissorTest(tes); this.passa(this.mFim, null); r.autoClear = limpa; }
+}
+
+/* ---- PARTÍCULAS ----
+   poeira: grãos na luz do dia e vaga-lumes à noite, sempre em volta de quem olha. Tudo na placa de vídeo, nada por quadro no JavaScript.
+   nuvens: borrifo, pó e tinta no ar quando algo estoura ou alguém corre. */
+export function poeira(n = 420) { const p = new Float32Array(n * 3), k = new Float32Array(n * 2); for (let i = 0; i < n; i++) { p[i * 3] = Math.random() * 26; p[i * 3 + 1] = Math.random() * 7; p[i * 3 + 2] = Math.random() * 26; k[i * 2] = Math.random(); k[i * 2 + 1] = Math.random(); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('k', new THREE.BufferAttribute(k, 2));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: u(0), olho: u(new THREE.Vector3()), alt: u(700), noite: u(0), cor: u(new THREE.Color()) },
+    vertexShader: 'attribute vec2 k;uniform float t,alt,noite;uniform vec3 olho;varying float a;void main(){vec3 p=position;float s=k.x*6.28;p+=vec3(sin(t*.23+s)*1.4+t*.16,sin(t*.31+s*2.)*.6,cos(t*.19+s*3.)*1.4);p.xz=mod(p.xz-olho.xz,26.)-13.+olho.xz;p.y=.15+mod(p.y,mix(6.,2.6,noite));vec4 q=viewMatrix*vec4(p,1.);float d=-q.z;gl_Position=projectionMatrix*q;gl_PointSize=min(26.,mix(.02+.022*k.y,.085,noite)*alt/max(d,.3));float pi=smoothstep(.2,1.,sin(t*(.9+k.y)+s*5.));a=mix(.35+.65*k.y*(.5+.5*sin(t*1.7+s*4.)),pi*step(k.y,.28),noite)*smoothstep(.5,1.6,d)*smoothstep(13.,8.,d);if(a<.01)gl_Position=vec4(2.,2.,2.,1.);}',
+    fragmentShader: 'uniform vec3 cor;uniform float noite;varying float a;void main(){float r=length(gl_PointCoord-.5)*2.,b=mix(smoothstep(1.,.2,r)*.5,exp(-r*r*5.)*1.2+smoothstep(.28,.1,r)*3.,noite);gl_FragColor=vec4(cor*b*a,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 4; o.onBeforeRender = (r, s, c) => { m.uniforms.olho.value.setFromMatrixPosition(c.matrixWorld); m.uniformsNeedUpdate = true; }; return o; }
+export class Nuvens { constructor(cena, n = 180) { this.n = n; this.i = 0; const g = this.g = new THREE.BufferGeometry(), z = (k, s) => { const a = new THREE.BufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.p = z('position', 3); this.v = z('vel', 4); this.d = z('dado', 4); this.c = z('cor', 3); this.d.array.fill(-99);
+    this.u = { t: u(0), alt: u(700), luz: u(new THREE.Color('#fff')) }; const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, vertexShader: 'attribute vec4 vel,dado;attribute vec3 cor;uniform float t,alt;varying float a,g;varying vec3 c;void main(){float k=(t-dado.x)/dado.y;if(k<0.||k>1.){gl_Position=vec4(2.,2.,2.,1.);return;}float f=1.-exp(-k*dado.y*3.2);vec3 p=position+vel.xyz*f/3.2;p.y=max(p.y,.06);vec4 q=viewMatrix*vec4(p,1.);float d=-q.z;gl_Position=projectionMatrix*q;gl_PointSize=min(alt*.5,dado.z*(.45+1.3*sqrt(k))*alt/max(d,.4));a=dado.w*(1.-k)*(1.-k)*smoothstep(0.,.06,k)*smoothstep(.7,2.2,d);c=cor;g=vel.w;}',
+      fragmentShader: 'uniform vec3 luz;varying float a,g;varying vec3 c;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.,w=n(p*4.+g*17.)*.6+n(p*9.+g*31.)*.4;float b=smoothstep(1.,.15,r+(w-.5)*.9);if(b*a<.004)discard;gl_FragColor=vec4(c*luz*(.75+.4*w-.35*p.y),b*a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+    this.o = new THREE.Points(g, m); this.o.frustumCulled = false; this.o.renderOrder = 3; cena.add(this.o); }
+  /* n flocos de nuvem saindo de um ponto */
+  sopra(x, y, z, n, cor, forca = 1, tam = .5, dura = .8, opaco = .5) { for (let j = 0; j < n; j++) { const i = this.i++ % this.n, a = Math.random() * 6.28, f = forca * (.3 + Math.random() * .7); this.p.setXYZ(i, x + Math.sin(a) * .12, y, z + Math.cos(a) * .12); this.v.setXYZW(i, Math.sin(a) * f, (.2 + Math.random() * .8) * forca * .55, Math.cos(a) * f, Math.random()); this.d.setXYZW(i, this.u.t.value, dura * (.6 + Math.random() * .8), tam * (.6 + Math.random() * .8), opaco); this.c.setXYZ(i, cor.r, cor.g, cor.b); } this.suja = true; }
+  passo(dt) { this.u.t.value += dt; if (this.suja) { this.suja = false; for (const a of [this.p, this.v, this.d, this.c]) a.needsUpdate = true; } } }

@@ -28,30 +28,47 @@ const PINTA = [
   () => [.5, .5, .5, .5], () => [.5, .5, .5, .5],
   (u, v) => { const n = fb(u, v, 6), g = no(u, v, 120, 120, 3), t = .475 + n * .035 + g * .015; return [t * 1.01, t, t * .99, g]; }
 ];
+/* aspereza de cada textura: [quanto o fundo é mais áspero que o alto, quanto varia em manchas] */
+const ASP = [[0, .16], [.12, .14], [.3, .28], [.3, .3], [.35, .16], [.05, .34], [.22, .14], [.18, .26], [.14, .06], [.35, .16], [.55, .3], [.2, .16], [.42, .26], [0, .03], [0, .12], [.28, .2]];
+/* duas pilhas: a cor com a altura, e o mapa de relevo (inclinação em RG, aspereza em B, sombra dos cantos em A).
+   Os três mapas nascem da mesma altura: inclinação vira normal, fundo de fresta fica áspero e escuro */
+const GANHO = new Array(16).fill(0);
 export function criaPilha() {
-  const d = new Uint8Array(N * N * 4 * PINTA.length); let k = 0; const b = v => Math.max(0, Math.min(255, v * 255));
-  for (const f of PINTA) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = f(i / N, j / N); d[k++] = b(q[0]); d[k++] = b(q[1]); d[k++] = b(q[2]); d[k++] = b(q[3]); }
-  const t = new THREE.DataArrayTexture(d, N, N, PINTA.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+  const L = PINTA.length, NN = N * N, d = new Uint8Array(NN * 4 * L), m = new Uint8Array(NN * 4 * L), b = v => v < 0 ? 0 : v > 1 ? 255 : v * 255, alt = new Float32Array(NN), bor = new Float32Array(NN), tmp = new Float32Array(NN), man = new Float32Array(NN), R = 5, W = N - 1; for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++) { const u = i / N, v = j / N, q = no(u, v, 9, 9, 41) - .5, e = no(u, v, 23, 23, 43) - .5; man[o++] = no(fr(u + q * .12 + 1), fr(v + e * .12 + 1), 6, 6, 40) * .6 + no(u, v, 31, 31, 42) * .4 - .5; }
+  for (let c = 0; c < L; c++) { const f = PINTA[c], [tam, rel, asp] = DADO[c], [aF, aM] = ASP[c], z = c * NN * 4, plano = c === T.vidro || c === T.cromo; let k = z;
+    for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = f(i / N, j / N); d[k++] = b(q[0]); d[k++] = b(q[1]); d[k++] = b(q[2]); d[k++] = b(q[3]); alt[o++] = q[3]; }
+    /* altura média em volta: quem está abaixo dela está num canto */
+    if (!plano) { for (let j = 0; j < N; j++) { let t = 0; const o = j * N; for (let i = -R; i <= R; i++) t += alt[o + (i & W)]; for (let i = 0; i < N; i++) { tmp[o + i] = t; t += alt[o + ((i + R + 1) & W)] - alt[o + ((i - R) & W)]; } } for (let i = 0; i < N; i++) { let t = 0; for (let j = -R; j <= R; j++) t += tmp[(j & W) * N + i]; for (let j = 0; j < N; j++) { bor[j * N + i] = t / ((2 * R + 1) ** 2); t += tmp[((j + R + 1) & W) * N + i] - tmp[((j - R) & W) * N + i]; } } }
+    const g = rel / tam * N / 2, fu = c === T.liso || c === T.pele ? .5 : 1.5; k = z; let mx = 1e-6; if (!plano) for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) mx = Math.max(mx, Math.abs(alt[j * N + ((i + 1) & W)] - alt[o]), Math.abs(alt[((j + 1) & W) * N + i] - alt[o])); mx = Math.min(1.2, mx * 2 * g); GANHO[c] = mx; /* cada textura usa a escala inteira do mapa, senão o relevo fino vira quadradinhos */ for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = plano ? 0 : (alt[j * N + ((i + 1) & W)] - alt[j * N + ((i - 1) & W)]) * g, y = plano ? 0 : (alt[((j + 1) & W) * N + i] - alt[((j - 1) & W) * N + i]) * g, h = plano ? .5 : alt[o]; m[k++] = b(.5 - x / mx * .5); m[k++] = b(.5 - y / mx * .5); m[k++] = b(asp + (.5 - h) * aF + man[o] * aM); m[k++] = plano ? 255 : b(1 - Math.max(0, bor[o] - h) * fu); } }
+  const faz = a => { const t = new THREE.DataArrayTexture(a, N, N, L); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }, t = faz(d); t.relevo = faz(m); return t;
 }
+/* luz por dentro (subsurface scattering): passa da borda da sombra e atravessa o que é fino. `sombra` ainda vale, senão brilharia dentro de casa */
+export const PELE = { value: 1 }, LUZ_DENTRO = (se, cor, volta, forca) => `
+#if NUM_DIR_LIGHTS > 0
+${se}{vec3 dL=directionalLights[0].direction,dC=directionalLights[0].color,dN=normalize(vNormal);float dA=dot(dN,dL),so=clamp(directLight.color.g/max(dC.g,1e-3),0.,1.),da=clamp((dA+${volta})/(1.+${volta}),0.,1.)-max(dA,0.);float tr=pow(clamp(dot(geometryViewDir,-normalize(dL+dN*.35)),0.,1.),3.)*.55;reflectedLight.directDiffuse+=dC*BRDF_Lambert(diffuseColor.rgb)*${cor}*(da*max(so,.45)+tr*max(so,.3))*${forca};}
+#endif`;
 /* o material de quase tudo. Precisa do atributo "tipo" em cada vértice */
 export function comRelevo(op, pilha) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...op }), dado = DADO.map(q => new THREE.Vector4(...q));
   m.onBeforeCompile = s => {
-    s.uniforms.pilha = { value: pilha }; s.uniforms.dado = { value: dado };
+    s.uniforms.pilha = { value: pilha }; s.uniforms.pilhaN = { value: pilha.relevo }; s.uniforms.peleL = PELE; s.uniforms.ganho = { value: GANHO }; s.uniforms.dado = { value: dado };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tipo;varying float vT;varying vec3 vP,vNo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT=tipo;vP=position;vNo=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray;uniform sampler2DArray pilha;uniform vec4 dado[16];varying float vT;varying vec3 vP,vNo;vec4 oD;vec3 oUV;vec2 oX,oY;vec4 oS;`)
+precision highp sampler2DArray;uniform sampler2DArray pilha,pilhaN;uniform float peleL,ganho[16];uniform vec4 dado[16];varying float vT;varying vec3 vP,vNo;vec4 oD;vec3 oUV;vec2 oX,oY;vec4 oS,oN;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {int k=int(vT+.5);oD=dado[k];vec3 n=normalize(vNo),a=abs(n),dx=dFdx(vP),dy=dFdy(vP);vec2 u,ux,uy;
 if(k==2&&a.y<.98&&a.y>.15){vec2 h=normalize(n.xz),q=vec2(-h.y,h.x);float e=-1./max(a.y,.2);u=vec2(dot(vP.xz,q),dot(vP.xz,h)*e);ux=vec2(dot(dx.xz,q),dot(dx.xz,h)*e);uy=vec2(dot(dy.xz,q),dot(dy.xz,h)*e);}
 else if(a.y>a.x&&a.y>a.z){u=vP.xz;ux=dx.xz;uy=dy.xz;}else if(a.x>a.z){u=vP.zy;ux=dx.zy;uy=dy.zy;}else{u=vP.xy;ux=dx.xy;uy=dy.xy;}
-u/=oD.x;oX=ux/oD.x;oY=uy/oD.x;oUV=vec3(u,float(k));oS=textureGrad(pilha,oUV,oX,oY);diffuseColor.rgb*=oS.rgb*2.;
+u/=oD.x;oX=ux/oD.x;oY=uy/oD.x;oUV=vec3(u,float(k));oS=textureGrad(pilha,oUV,oX,oY);if(vViewPosition.z<40.)oN=textureGrad(pilhaN,oUV,oX,oY);else oN=vec4(.5,.5,oD.z,1.);diffuseColor.rgb*=oS.rgb*2.;
 if(k==1||k==7||k==11||k==12){float g=textureGrad(pilha,vec3(u*.13,1.),oX*.13,oY*.13).a;diffuseColor.rgb*=.72+g*.56;}}`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(oD.z+(.5-oS.a)*.15*step(.3,oD.z),.05,1.);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(oN.b,.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=oD.w;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-if(vViewPosition.z<26.){float bx=(textureGrad(pilha,oUV+vec3(oX,0.),oX,oY).a-oS.a)*oD.y,by=(textureGrad(pilha,oUV+vec3(oY,0.),oX,oY).a-oS.a)*oD.y;
-vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1)*faceDirection;vec3 gr=sign(det)*(bx*r1+by*r2);normal=normalize(abs(det)*normal-gr);}`);
+if(vViewPosition.z<40.){vec2 sl=(1.-oN.rg*2.)*ganho[int(vT+.5)]*oD.x*1.3;float bx=dot(sl,oX),by=dot(sl,oY);
+vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1)*faceDirection;vec3 gr=sign(det)*(bx*r1+by*r2);normal=normalize(abs(det)*normal-gr);}`)
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=oN.a;reflectedLight.indirectSpecular*=oN.a;')
+      /* pele: a luz entra, espalha avermelhada e sai do outro lado (orelha, dedo e bochecha contra o sol) */
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${LUZ_DENTRO('if(vT>14.5&&peleL>0.)', 'vec3(1.,.27,.14)', '.45', 'peleL')}`);
   };
   return m;
 }

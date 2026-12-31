@@ -80,6 +80,7 @@ window.cargaErro = t => { c.hidden = false; $('cPct').hidden = $('cDica').hidden
   <label class="reg" for="gNit"><span>Nitidez</span><output id="ogNit" for="gNit"></output><input id="gNit" type="range" min="0.4" max="1.4" step="0.05"></label>
   <fieldset><legend>Sombras</legend><div class="seg" id="gSombra"><button type="button" data-v="0">Sem</button><button type="button" data-v="1">Leves</button><button type="button" data-v="2">Boas</button><button type="button" data-v="3">Finas</button></div></fieldset>
   <label class="reg" for="gBri"><span>Brilho</span><output id="ogBri" for="gBri"></output><input id="gBri" type="range" min="0.6" max="1.7" step="0.02"></label>
+  <details class="gfx"><summary>Efeitos de luz e câmera</summary><div id="gFx"></div></details>
   <h3 id="gOnde"></h3><div id="gMapa"></div>
   <label class="chk" for="gAuto"><input id="gAuto" type="checkbox"><span>Ajustar sozinho para ficar fluido (60 quadros por segundo)</span></label>
   <label class="chk" for="gFps"><input id="gFps" type="checkbox"><span>Mostrar quadros por segundo</span></label>

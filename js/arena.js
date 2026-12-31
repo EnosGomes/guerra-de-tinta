@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Molde, PECAS, semear, sorte } from './pecas.js';
 import { RUA, JEITO } from './casas.js';
-import { cachoFolhas, letreiro } from './texturas.js';
+import { cachoFolhas, letreiro, LUZ_DENTRO } from './texturas.js';
 import { capim, U } from './tinta.js';
 import { Chao, RAIO, bl } from './chao.js';
 export { RAIO }; export const vento = { value: 0 };
@@ -91,7 +91,7 @@ export class Arena extends Chao {
       if (fruta && !longe) { tr.tp('pele'); for (let i = 0; i < 16; i++) { const a = i * 2.4; tr.bola(fruta, x + Math.cos(a) * r * (.75 + sorte() * .3), y - r * .4 + sorte() * r * .5, z + Math.sin(a) * r * (.75 + sorte() * .3), .1, .13, .1); } } }
     if (tr.p.length) this.grupo.add(tr.malha(mat)); if (!p.length) return; const g = new THREE.BufferGeometry(); for (const [k, a, t] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, t));
     const mf = new THREE.MeshStandardMaterial({ map: cachoFolhas(), vertexColors: true, alphaTest: .42, side: THREE.DoubleSide, roughness: .85, envMapIntensity: .5, emissive: '#2c4a12', emissiveIntensity: .18 });
-    mf.onBeforeCompile = s => { s.uniforms.vento = vento; s.uniforms.modo = U.modo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float vento;varying float vCima;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCima=normal.y;transformed.x+=sin(vento*1.3+position.x*.7+position.y)*.06;transformed.y+=sin(vento*2.1+position.z*2.)*.02;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float modo;varying float vCima;').replace('#include <color_fragment>', '#include <color_fragment>\nif(modo>1.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.89,.96),smoothstep(-.1,.55,vCima)*.92);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
+    mf.onBeforeCompile = s => { s.uniforms.vento = vento; s.uniforms.modo = U.modo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float vento;varying float vCima;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCima=normal.y;transformed.x+=sin(vento*1.3+position.x*.7+position.y)*.06;transformed.y+=sin(vento*2.1+position.z*2.)*.02;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float modo;varying float vCima;').replace('#include <color_fragment>', '#include <color_fragment>\nif(modo>1.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.89,.96),smoothstep(-.1,.55,vCima)*.92);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + LUZ_DENTRO('if(modo<1.5)', 'vec3(1.15,1.3,.4)', '.5', '1.1')); };
     const f = new THREE.Mesh(g, mf); f.castShadow = f.receiveShadow = true; this.grupo.add(f);
   }
   mato(leve) {
